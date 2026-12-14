@@ -1,0 +1,78 @@
+# Prompt Template — arXiv:2609.18731, Figure 1 (verbatim)
+
+# Source: "Which LLM is Best for Translating Natural Language Goals to PDDL"
+#         (Balyo, Chrpa & Youngblood, 2026), Figure 1, page 3.
+# Caption: The complete prompt template used for evaluating all six Large Language
+#          Models (LLMs). The placeholder {domain} is replaced by the contents of
+#          domain.pddl, {objects} by a list of all objects and their types, and
+#          {human_goal} by the desired goal provided in natural language.
+# Note: line breaks and wording below are verbatim from the figure (including the
+#       original's "In this this case" typo, kept as-is).
+
+--------------------------------------------------------------------------------
+The task is to translate test goals expressed in a natural language
+text (written by someone who writes video game testing instructions)
+to automated planning goals in the PDDL language.
+
+We are dealing with classical STRIPS planning with numeric fluents.
+
+As input I will provide you with the domain in PDDL format, the
+list of all available objects along with their types
+and finally the natural language text representing the test goals.
+
+It may be the case that the provided natural language goals cannot
+be fully expressed as PDDL goals. Possible reasons for this could be:
+- the goal cannot be expressed in the formalism of classical planning
+  with numeric fluents in general
+- the provided domain does not contain predicates or function
+  definitions that match the desired goals
+- the goal cannot be expressed with the available objects provided
+- the provided goals are too ambiguous
+
+If the natural language goal is ambiguous or cannot be fully represented
+by the provided domain and objects, provide a short (2 or 3 sentences)
+explanation. In this this case start the message with
+"Goal cannot be expressed".
+
+If the goal can be expressed, then answer with the goal specification
+in PDDL format (the "(:goal)" clause) and  nothing else (no explanation,
+no comments, no remarks, no header or title). Try to express the goals
+simply and succinctly, i.e., avoid quantifiers and use as few expressions
+and predicates as necessary. Here is an example response:
+
+(:goal
+    (and
+        (made p1 pulse_tank_type)
+        (<= 1000 (resources p1))
+    )
+)
+
+Now I provide the actual input:
+
+<domain>
+{domain}
+</domain>
+<objects>
+{objects}
+</objects>
+<goal>
+{human_goal}
+</goal>
+--------------------------------------------------------------------------------
+
+# Placeholders:
+#   {domain}      -> full contents of domain.pddl (PDDL domain model, with
+#                    numeric fluents, in the style of IPC numeric tracks)
+#   {objects}     -> list of all objects and their types from the problem file
+#                    (NOT the whole problem.pddl: an earlier template version
+#                    used the full problem file and accuracy dropped on
+#                    benchmarks with many initial-state predicates, cf. paper
+#                    "Prompt Template Design" section)
+#   {human_goal}  -> the natural language goal text (one benchmark item)
+#
+# Expected outputs:
+#   expressible goal     -> only a (:goal ...) clause, e.g.
+#                             (:goal (and (made p1 pulse_tank_type)
+#                                         (<= 1000 (resources p1))))
+#   inexpressible goal   -> short (2-3 sentence) explanation starting with
+#                           "Goal cannot be expressed"

@@ -1,0 +1,235 @@
+% !TEX program = xelatex
+% 编译: xelatex report && bibtex report && xelatex report && xelatex report（须在本目录下执行）
+\documentclass[11pt, a4paper]{ctexart}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\engine}{NSP-Agent}
+\newcommand{\dead}[1]{\textcolor{red!70!black}{#1}}
+
+\title{\textbf{开题报告}\\[0.4em]
+\large Beyond the Black Box: Neuro-Symbolic Planning as the Path\\
+to Explainable and Verifiable LLM Agents\\[0.3em]
+\normalsize 走向可解释、可验证 LLM 智能体的神经符号规划}
+\author{（姓名 · 学号，待填）}
+\date{2026 年 10 月 13 日}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+以大语言模型（LLM）为决策核心的智能体正在进入高风险应用场景，而 LLM 端到端训练带来的黑箱性质使其在规划、推理与可验证性上存在结构性缺陷：PlanBench 上旗舰模型的计划生成正确率不足四成，混淆命名后跌至 4\% 左右。本报告提出以神经符号规划为技术路线：让 LLM 从事其擅长的自然语言与形式语言之间的翻译与诊断，把求解与验证交给确定性符号部件（PDDL 经典规划器与计划验证器），构成「语法引导翻译、计划-执行-重规划闭环、三层可验证信任底座」的系统方案。与作为直接基线的翻译式管线 LLM+P 相比，本方案的增量定位在三点：翻译环节以语义完备（而非仅语法正确）为约束目标；执行失败时由 LLM 承担语义诊断、符号器承担重算的显式分工；为智能体决策输出可审计的符号证据链。本报告给出五篇核心文献的系统梳理、技术路线、评测计划、可行性分析与风险对策。
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{研究背景与问题提出}
+% =====================================================================
+
+\subsection{动机：端到端黑箱的三重缺陷}
+
+LLM 的训练过程是端到端的统计学习，其推理行为是条件概率意义下的词元预测。这一范式在感知与语言生成上取得了广泛成功，但作为\textbf{智能体的决策核心}时暴露出三重相互关联的缺陷。
+
+第一，\textbf{规划缺陷}。规划要求构造一条满足前置条件链的动作序列，其难度来自子目标之间的组合交互。LLM 以近似恒定的计算量处理任意输入，无法随问题的组合复杂度伸缩\citep{kambhampati2024llmmodulo}。实证上，PlanBench 基准在 Blocksworld 域测得 GPT-4 的计划生成正确率为 34.3\%（206/600），把动作与对象名替换为误导性词语、而语义结构不变后，正确率跌至 4.3\%（26/600），说明原有成绩主要来自表面词汇触发的模式匹配而非推理\citep{valmeekam2023planbench}。该基准后续扩展到六款旗舰模型，混淆域上最高正确率仍不足 5\%\citep{kambhampati2024llmmodulo}。
+
+第二，\textbf{推理与自我纠错缺陷}。「验证比生成容易」的复杂性直觉对 LLM 不成立：在图着色等任务上，LLM 无法可靠判断自身输出的正误，自我批评式迭代不仅不优于基线，还会把碰巧正确的答案改错\citep{kambhampati2024llmmodulo}。因此依赖 LLM 自我反思的智能体闭环（如 Reflexion\citep{shinn2023reflexion}）缺乏可靠性来源。
+
+第三，\textbf{可验证性缺陷}。高风险场景（医疗、金融、机器人、合规审计）要求决策过程可审计：给定同样的输入，系统能否出示一条可供第三方逐步复核的证据链。端到端神经网络的激活轨迹不构成这样的证据链。这正是本选题标题「Beyond the Black Box」所指：智能体需要一组行为可预测、结论可证明的部件。
+
+\subsection{机会：两代技术的互补性}
+
+上述缺陷恰好落在符号人工智能的经典强项上。以 PDDL\citep{mcdermott1998pddl,fox2003pddl21} 为规范语言的经典规划器（如 Fast Downward\citep{helmert2006fastdownward}）具有可靠性与完备性：形式化模型上有解则必输出解，且可保证最优；其输出计划可由独立验证器（VAL\citep{howey2004val}）逐步复核。符号部件的短板同样明确：建模门槛高、表达力受形式限制、无法直接理解自然语言。
+
+两组能力沿一条清晰的分界线互补：\textbf{非形式语言与形式语言之间的转换、错误的语义诊断、常识性约束的表达}属于 LLM；\textbf{形式模型内的可保证推理}属于符号部件。近年工作已经分别验证了互补性的两侧：LLM+P 证明把问题翻译交给 LLM、求解交给规划器后，七个机器人规划域中最难域的成功率从 0 提升到 90\%--100\%\citep{liu2023llmp}；Guan 等人证明连域模型本身也可以由 LLM 构建并经验证器反馈修正，修正后支撑规划器达到 95\%--100\% 的成功率\citep{guan2023worldmodels}。
+
+\subsection{问题的形式化表述}
+
+给定自然语言目标描述 $g$、可执行技能集 $\Pi$（含各技能的自然语言描述）与可部分观测的环境 $E$，本选题要构造系统 $\mathcal{S}$，使其满足：
+
+\begin{enumerate}
+  \item \textbf{正确性}：$\mathcal{S}$ 执行的动作序列在执行前的形式化模型上被证明有效；
+  \item \textbf{鲁棒性}：翻译或执行引入的语义错误能被检测并修复，修复过程不依赖人工逐计划把关；
+  \item \textbf{可解释性}：对每一决策，$\mathcal{S}$ 能输出符号化的依据（前置条件链、目标分解、失败原因），供无形式化背景的用户审读。
+\end{enumerate}
+
+需要明确的假设边界：本选题的符号求解层运行在经典规划的封闭世界假设（完全可观测、确定性）之下；环境的部分可观测性由 LLM 侧的状态估计环节处理，即先从观测中补全状态描述、再进入形式化求解。已有工作的实测均在此设定下进行\citep{guan2023worldmodels,liu2023llmp}，本选题不承诺超出该设定的保证。
+
+% =====================================================================
+\section{研究现状：五篇核心文献与三条技术线}
+% =====================================================================
+
+\subsection{符号规划基础：PDDL 与经典规划器}
+
+PDDL（Planning Domain Definition Language）是自动规划社区自 AIPS-98 竞赛起沿用的标准问题规范语言\citep{mcdermott1998pddl}，PDDL2.1 扩展了时序与数值成分\citep{fox2003pddl21}。它把规划问题拆成两个文件：\textbf{域文件}声明谓词与动作模式（参数、前置条件、效果），与具体任务无关；\textbf{问题文件}声明对象、初始状态与目标。所谓「PDDL 求解器」即经典规划器：输入上述两个文件，输出一个动作序列（计划），并以构造方式保证该计划在模型上有效，或证明问题不可解。代表系统为 Fast Downward\citep{helmert2006fastdownward}；计划的有效性可由独立工具 VAL 复核\citep{howey2004val}。这两个属性——求解保证与独立验证——是本路线「可验证性」主张的技术来源。
+
+\subsection{第一条线：从直接规划到翻译式管线}
+
+LLM+P 是翻译式管线的命名性工作\citep{liu2023llmp}：LLM 把自然语言问题翻译为 PDDL 问题文件，Fast Downward 求解，LLM 再把符号计划译回自然语言。七域实验中，LLM 直接规划在多数域成功率为 0--20\%，而 LLM+P 在 Blocksworld、Grippers、Storage 分别达到 90\%、95\%、85\%。该工作同时暴露了管线范式的前提与软肋：域文件必须人工提供；翻译质量依赖一对上下文示例，缺失示例时成功率接近于零；翻译出错无报警信号，规划器会在错误模型上输出「最优」计划。Guan 等人把翻译对象从问题文件扩大到域模型本身，以 VAL 与人类双通道反馈纠错：GPT-4 为三个域 41 个动作构建的域模型经 59 条反馈修正全部事实错误后，规划器成功率达 95\%（Household）与 100\%（Logistics）\citep{guan2023worldmodels}。其同一实验中的三种下游方式对比尤其关键：把 LLM 产出的域模型交给规划器（95\%/100\%）显著优于用同一模型回提示纠正 LLM 自己排的计划（48\%/33\%），直接支持「建模交给 LLM、排序交给求解器」的分工论断。
+
+Silver 等人代表第三种产出粒度：不逐题产出计划或问题文件，而是一域一份地合成 Python 程序（广义规划器），程序对域内新任务直接计算计划\citep{silver2024genplan}。其四类自动调试反馈（Python 异常、超时、计划语法、VAL 计划语义）构成一个小型生成-批判循环；在提升决策表类方法全部失败的 Heavy 域上取得 0.60 对 0 的对比。
+
+\subsection{第二条线：从开环管线到生成-批判闭环}
+
+Kambhampati 等人的立场论文把上述散点整合为架构主张\citep{kambhampati2024llmmodulo}：自回归 LLM 既不能规划也不能自我验证，但可以作为通用近似知识源，嵌入「生成-测试-批判」双向循环（LLM-Modulo 框架）。循环中，外部模型化验证器（硬性批判者，如 VAL）提供可靠性保证，LLM 可参与的批判（软性批判者，如风格与偏好）不承担保证；LLM 在框架内承担候选生成、格式转换、规约补全、域模型辅助构建四种角色。两个案例给出闭环收益的量级：经典规划域上 VAL 回提示使 Blocksworld 计划生成升至 82\%（15 轮内）；旅行规划基准 TravelPlanner 上，GPT-3.5-Turbo 各提示工程的最好成绩仅 0.7\%，接入约束批判者后（10 轮内）提升至基线约六倍。该论文同时明确批评：把「LLM 在前、求解器在后」的单向管线称作神经符号架构名不副实。
+
+\subsection{工具线与基准线}
+
+语法约束解码为翻译环节提供工程基础：PICARD 以增量解析在解码时逐步拒绝非法词元\citep{scholak2021picard}，Synchromesh 提出语义约束解码\citep{poesia2022synchromesh}，Outlines 以有限状态机实现高效引导生成\citep{willard2023outlines}。基准方面，除 PlanBench 外，TravelPlanner 以多类硬约束的现实旅行规划测得纯 LLM 与工具增强方法的普遍失败\citep{xie2024travelplanner}；Natural Plan 覆盖行程、会议与日历排程三类自然语言规划任务\citep{zheng2024naturalplan}。ReAct\citep{yao2023react} 与 SayCan\citep{ahn2022saycan} 代表无符号规划器的智能体路线，作为对照方法纳入实验。
+
+\subsection{核心文献对照与空位}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{2.6cm}p{1.9cm}p{4.4cm}p{4.6cm}@{}}
+\toprule
+\textbf{工作} & \textbf{LLM 产出} & \textbf{机制} & \textbf{未覆盖的空间} \\
+\midrule
+PlanBench\citep{valmeekam2023planbench} & 计划（被测） & 形式化域出题、求解器判卷 & 只测开环 LLM，不构成架构 \\
+LLM+P\citep{liu2023llmp} & 问题文件 & 翻译后外包求解 & 开环单次；域文件人工给；翻译静默出错 \\
+Guan 等\citep{guan2023worldmodels} & 域模型 & LLM 构建 + VAL/人双通道纠错 & 反馈通道初步；无执行-重规划闭环 \\
+Silver 等\citep{silver2024genplan} & 域级程序 & 三段式提示 + 四类调试反馈 & 限满意规划；调试循环仅限训练期 \\
+LLM-Modulo\citep{kambhampati2024llmmodulo} & 候选计划 & 生成-批判循环 + 硬/软批判者 & 立场与案例性质，无端到端系统与审计输出 \\
+\bottomrule
+\end{tabular}
+\caption{五篇核心文献对照。三处交叉确认的空位：翻译环节的语义完备性约束、执行失败驱动的显式重规划分工、面向审计的符号证据链输出。}
+\end{table}
+
+由表可见：管线（LLM+P）、域模型（Guan 等）、域级程序（Silver 等）、闭环框架（LLM-Modulo）四个部件均已各自成立，但「语法正确且语义完备的翻译 + 执行驱动的重规划分工 + 面向合规的可审计输出」构成的完整系统仍无端到端实现。这是本选题的切入点。
+
+% =====================================================================
+\section{研究内容与创新点}
+% =====================================================================
+
+本选题拟构造系统 \engine{}（Neuro-Symbolic Planning Agent），包含三个相互支撑的研究内容。
+
+\subsection{C1：语法引导、语义完备的自然语言到 PDDL 翻译}
+
+以约束解码保证\textbf{语法正确}：解码过程被 PDDL 语法的上下文无关文法约束，任何前缀违反文法的词元被直接排除（技术基础为 PICARD\citep{scholak2021picard} 与 Outlines\citep{willard2023outlines} 一系）。必须强调定位：语法正确性由现成工具即可达成，\textbf{不构成本选题的贡献}；贡献在\textbf{语义完备}层，即翻译结果与原意的一致性。具体包括三方面：（1）\textbf{结构化校验}：谓词-对象类型一致性、初始状态与目标对自然语言描述的覆盖度检查，以约束解码的文法层之上再加一层类型与覆盖检查器；（2）\textbf{双向对齐}：把翻译出的 PDDL 反向渲染为自然语言，与原输入做一致性比对，不一致处以差异报告回提示修正，此思路是 Guan 等人纠错回路\citep{guan2023worldmodels}在「每题翻译」场景的推广；（3）\textbf{失败可解释}：当求解器报告不可解时，区分「原问题不可解」与「翻译失真导致不可解」，并对后者定位失真子句。验收指标为翻译语义错误率（以人工标注为基准）相对无约束基线的下降幅度。
+
+\subsection{C2：计划-执行-重规划的混合闭环}
+
+以「LLM 诊断语义、符号器重算路径」的显式分工实现执行失败后的重规划。循环结构为：翻译 $\to$ 求解 $\to$ VAL 验证 $\to$ 执行 $\to$ （失败则）诊断 $\to$ 修复模型或规约 $\to$ 重新求解。分工的依据是两种失败的知识归属：求解器只能报告「不可解」或「动作前置不满足」这类形式层信息，而「目标里的门实际是锁着的」「工具应该先放回工具箱再取别的」这类语义层判断需要常识，属 LLM 的能力区；修复后的最优路径重算则必须回到符号器。该设计与 LLM-Modulo 框架一致\citep{kambhampati2024llmmodulo}，本选题的增量在于把「执行失败」作为一等公民的触发信号（而非仅在求解-验证层内部迭代），并以 PlanBench 的重规划任务族\citep{valmeekam2023planbench}作为受控评测。与 Reflexion\citep{shinn2023reflexion} 的区别在可靠性来源：本方案的每轮修复都经 VAL 复核，正确性不依赖 LLM 的自我评估。
+
+\subsection{C3：面向审计的三层可验证信任底座}
+
+把系统的可验证性主张落实为三层，每层有独立的检查器与证据形态：
+
+\begin{enumerate}
+  \item \textbf{语法层}：PDDL 文件通过文法与类型检查；证据为约束解码的接受轨迹；
+  \item \textbf{语义层}：翻译对齐检查（C1 的双向对齐报告）与 VAL 对计划有效性的独立复核；证据为差异报告与 VAL 验证记录；
+  \item \textbf{计划层}：求解器的最优性或可行性保证；证据为规划器的求解配置与搜索证明。
+\end{enumerate}
+
+在此基础上输出面向无形式化背景用户的\textbf{符号化解释轨迹}：目标分解树、每步动作的前置条件满足记录、失败时的未满足前置清单。与既有工作的差别在于证据链的完整性：LLM+P 与 Guan 等人的输出止于计划，本方案把「为什么可信」作为系统的一等输出，对应高风险场景的合规需求。
+
+% =====================================================================
+\section{技术路线与系统设计}
+% =====================================================================
+
+\engine{} 的系统结构如图~\ref{fig:arch}。
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 11mm,
+  box/.style={draw, rounded corners, minimum height=8.5mm, inner sep=2.2mm, font=\small, align=center},
+  sym/.style={box, fill=blue!8},
+  neu/.style={box, fill=orange!12},
+  done/.style={box, fill=green!10},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lab/.style={font=\scriptsize\color{black!60}, align=center}
+]
+\node[neu] (user) {自然语言目标\\（用户输入）};
+\node[neu, right=of user] (tr) {约束解码\\翻译器（LLM）};
+\node[sym, right=of tr] (val1) {语法/类型\\检查器};
+\node[sym, right=of val1] (fd) {经典规划器\\Fast Downward};
+\node[sym, below=of fd] (val2) {计划验证器\\VAL};
+\node[done, right=of val2] (exec) {动作执行\\（证据链输出）};
+\node[neu, below=of tr] (diag) {语义诊断器（LLM）};
+\node[sym, left=of diag] (env) {环境观测\\与失败反馈};
+\draw[arr] (user) -- (tr);
+\draw[arr] (tr) -- (val1);
+\draw[arr] (val1) -- (fd);
+\draw[arr] (fd) -- node[lab, right] {计划} (val2);
+\draw[arr] (val2) -- (exec);
+\draw[arr, dashed] (exec) to[out=-115,in=-55] node[pos=0.45, lab, below] {失败/观测} (env);
+\draw[arr] (env) -- (diag);
+\draw[arr, dashed] (diag) -- (tr);
+\draw[arr, dashed] (diag) to[out=-15,in=250] node[lab, below left] {重求解} (val2);
+\end{tikzpicture}
+\caption{\engine{} 系统结构。主路径沿「自然语言目标 $\to$ 约束解码翻译 $\to$ 语法/类型检查 $\to$ 经典规划器 $\to$ VAL 验证 $\to$ 执行」推进；执行失败时由语义诊断器（LLM）定位语义原因，或修复 PDDL 与规约后回到翻译器，或直接触发重求解。蓝色为符号部件（每步输出可审计证据），橙色为 LLM 部件，绿色为对用户的最终输出。}
+\label{fig:arch}
+\end{figure}
+
+实现要点分四步。（1）\textbf{翻译器}：以现成开源 LLM 为底座，接 Outlines 式有限状态机约束层\citep{willard2023outlines}实现 PDDL 文法约束，叠加类型检查器与双向对齐检查（C1）；域文件采用人工提供与 LLM 辅助构建（依 Guan 等人流程\citep{guan2023worldmodels}）双模式，以隔离翻译质量与域模型质量两类变量。（2）\textbf{求解与验证}：Fast Downward（最优与次优两配置）加 VAL，全部调用脚本化、配置与输出留痕。（3）\textbf{诊断回路}：失败信息（VAL 报告、环境观测）译回自然语言交 LLM 诊断，产出结构化的修复动作（增删谓词、改目标、改约束），经与翻译相同的约束通道落回 PDDL；回路轮数设上限并记录全程。（4）\textbf{证据链}：以统一日志模式记录三层验证的全部中间产物，渲染为面向用户的解释报告。
+
+里程碑倒排：M1（第 2--3 月）基线复现，LLM+P 与 VAL 回提示两条基线在 PlanBench Blocksworld 上复现出与文献一致量级的数字；M2（第 4--6 月）C1 翻译模块完成并独立评测；M3（第 6--9 月）C2 闭环接入执行环境；M4（第 9--12 月）C3 证据链与三个基准的完整评测；M5（第 12--14 月）论文撰写与投稿。
+
+% =====================================================================
+\section{实验与评测计划}
+\label{sec:exp}
+% =====================================================================
+
+\textbf{基准与指标。}三个基准覆盖三种规划形态：（1）PlanBench\citep{valmeekam2023planbench}：受控形式化域，主指标为计划生成与代价最优正确率、重规划正确率；（2）TravelPlanner\citep{xie2024travelplanner}：自然语言硬约束下的现实规划，主指标为最终通过率与各类约束的分别满足率；（3）Natural Plan\citep{zheng2024naturalplan}：无需工具的三类排程任务，主指标为精确匹配率。可验证性主张以两个自建指标度量：语义错误检出率（人工注入翻译错误的检出比例）与证据链完整率（输出决策附有三层证据的比例）。
+
+\textbf{对比方法。}四个对照组：纯 LLM 直接规划（含思维链提示\citep{wei2022cot}）、ReAct 式智能体\citep{yao2023react}、翻译式管线 LLM+P\citep{liu2023llmp}、VAL 回提示闭环（LLM-Modulo 的经典规划实例\citep{kambhampati2024llmmodulo}）。消融四项：去除约束解码（测语法层贡献）、去除双向对齐（测语义层贡献）、去除诊断回路（测 C2 贡献）、去除证据链渲染（不影响任务成功率，仅测可解释性开销）。
+
+\textbf{预注册的预期。}基于文献数字，预期：纯 LLM 在 PlanBench Blocksworld 的正确率处于 30\%--60\% 区间且混淆域崩溃\citep{valmeekam2023planbench,kambhampati2024llmmodulo}；LLM+P 型基线在 85\% 上下\citep{liu2023llmp}；本系统在受控域上达到与符号基线持平的正确率，同时语义错误检出率显著高于无对齐基线；在 TravelPlanner 上以约束批判者复现并超过六倍基线的量级\citep{kambhampati2024llmmodulo}。若受控域上系统正确率低于纯符号基线，则以开销分析报告之，不夸大主张。
+
+% =====================================================================
+\section{可行性分析}
+% =====================================================================
+
+技术可行性：方案不涉及模型训练，全部部件（约束解码库、Fast Downward、VAL、开源 LLM 推理）均有成熟开源实现；两篇核心文献的代码公开（LLM+P\footnote{\url{https://github.com/Cranial-XIX/llm-pddl}}、Silver 等\footnote{\url{https://github.com/tomsilver/llm-genplan}}），M1 里程碑的复现风险低。数据可行性：三个基准全部公开，PlanBench 提供生成器可无限扩展测试集。算力可行性：以 7B--70B 级开源模型加约束解码为主配置，单张消费级至单机多卡即可承载；不依赖闭源 API 的可复现性劣势通过双配置（开源模型为主、闭源 API 为对照）控制。人员与知识可行性：申请者已完成五篇核心文献及规划器工具链（Fast Downward、VAL、Pyperplan）的精读与上手，实验室具备 GPU 集群与既有的智能体评测经验。
+
+% =====================================================================
+\section{风险与对策}
+% =====================================================================
+
+\textbf{风险一：翻译静默错误损害可信性主张。}错误翻译会以「最优计划」的面目通过符号层。对策：三层验证中语义层独立于求解层运行；评测中按比例人工注入翻译错误，报告检出率而非只报告端到端成功率。
+
+\textbf{风险二：部分可观测与经典规划假设的张力。}PDDL 经典层假设完全可观测与确定性。对策：措辞与设计统一为「LLM 侧状态估计 + 符号侧封闭世界求解」，系统输出明确标注该假设边界；涉及真实不确定性的场景（如 TravelPlanner 的动态约束）只主张约束检查层面的保证，不主张计划最优性。此为表述纪律问题，避免夸大主张导致的评审风险。
+
+\textbf{风险三：闭环不收敛。}诊断-修复循环可能原地打转（Guan 等人已观察到 LLM 重复提交同一计划的现象\citep{guan2023worldmodels}）。对策：修复动作去重、轮数上限、枯竭判定后转人工三条机制，并将轮次-成功率曲线作为标准报告项。
+
+\textbf{风险四：贡献增量受到质疑。}语法正确性可由现成工具达成，闭环由 LLM-Modulo 框架覆盖。对策：贡献声明始终锚定在语义完备层（C1 的对齐检查与失败定位）、执行驱动的显式分工（C2）与证据链输出（C3）三处，并以消融数据支撑，不做「首个神经符号智能体」类的宽泛主张。
+
+% =====================================================================
+\section{进度安排}
+% =====================================================================
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llp{7.6cm}@{}}
+\toprule
+阶段 & 时间 & 内容与产出 \\
+\midrule
+一 & 2026.11--2026.12 & 文献综述定稿；复现 LLM+P 与 VAL 回提示两条基线（M1） \\
+二 & 2027.01--2027.03 & C1 翻译模块：约束解码 + 双向对齐；翻译语义错误率评测（M2） \\
+三 & 2027.03--2027.05 & C2 闭环：诊断器、修复通道、轮次控制；PlanBench 重规划任务评测 \\
+四 & 2027.05--2027.08 & C3 证据链；三基准完整对比与消融（M4） \\
+五 & 2027.09--2027.12 & 论文撰写、投稿与开源发布（M5） \\
+\bottomrule
+\end{tabular}
+\caption{进度安排。里程碑 M1--M5 对应 \S4 的倒排节点。}
+\end{table}
+
+% =====================================================================
+\section{结语}
+% =====================================================================
+
+本选题的立场可以压缩为一句话：让神经部件与符号部件各自只做被证明擅长且被证明可靠的事，并把两者的协作过程本身变成可审计的对象。五篇核心文献分别提供了不可靠性的度量（PlanBench）、管线的原型（LLM+P）、域模型的自动构建（Guan 等）、域级程序合成（Silver 等）与闭环的架构原则（LLM-Modulo），本选题在其交叉空位上构造完整系统，并以三层可验证底座回应高风险场景对可解释、可验证智能体的刚性需求。
+
+\bibliographystyle{unsrtnat}
+\bibliography{../../knowledge/bibs/refs}
+
+\end{document}

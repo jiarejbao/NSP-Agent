@@ -1,0 +1,118 @@
+The task is to translate test goals expressed in a natural language
+text (written by someone who writes video game testing instructions)
+to automated planning goals in the PDDL language.
+
+We are dealing with classical STRIPS planning with numeric fluents.
+
+As input I will provide you with the domain in PDDL format, the
+list of all available objects along with their types
+and finally the natural language text representing the test goals.
+
+It may be the case that the provided natural language goals cannot
+be fully expressed as PDDL goals. Possible reasons for this could be:
+- the goal cannot be expressed in the formalism of classical planning
+  with numeric fluents in general
+- the provided domain does not contain predicates or function
+  definitions that match the desired goals
+- the goal cannot be expressed with the available objects provided
+- the provided goals are too ambiguous
+
+If the natural language goal is ambiguous or cannot be fully represented
+by the provided domain and objects, provide a short (2 or 3 sentences)
+explanation. In this this case start the message with
+"Goal cannot be expressed".
+
+If the goal can be expressed, then answer with the goal specification
+in PDDL format (the "(:goal)" clause) and  nothing else (no explanation,
+no comments, no remarks, no header or title). Try to express the goals
+simply and succinctly, i.e., avoid quantifiers and use as few expressions
+and predicates as necessary. Here is an example response:
+
+(:goal
+    (and
+        (made p1 pulse_tank_type)
+        (<= 1000 (resources p1))
+    )
+)
+
+Now I provide the actual input:
+
+<domain>
+;; PROXY domain (NOT the paper's original) for arXiv:2609.18731 reproduction.
+;; Built from the paper's description only: "In the domain we model gathering
+;; resources, doing research and constructing buildings and units." (Table 4 caption)
+;; Classical STRIPS with numeric fluents, in the style of the paper's prompt.
+(define (domain real-time-strategy)
+  (:requirements :strips :typing :numeric-fluents)
+  (:types player unittype buildingtype - entity)
+
+  (:predicates
+    (has-building ?p - player ?b - buildingtype)
+    (unit-built ?p - player ?u - unittype)
+    (destroyed ?p - player ?x - (either unittype buildingtype))
+    (all-buildings-built ?p - player)
+  )
+
+  (:functions
+    (resources ?p - player)
+    (unit-count ?p - player ?u - unittype)
+    (research-level ?p - player)
+    (hitpoints ?x - entity)
+  )
+
+  (:action gather
+    :parameters (?p - player ?amount - amount)
+    :precondition (>= 40000 (resources ?p))
+    :effect (increase (resources ?p) 400)
+  )
+
+  (:action do-research
+    :parameters (?p - player ?cost - amount)
+    :precondition (>= (resources ?p) 500)
+    :effect (and (increase (research-level ?p) 1)
+                 (decrease (resources ?p) 500))
+  )
+
+  (:action build-unit
+    :parameters (?p - player ?u - unittype ?cost - amount)
+    :precondition (>= (resources ?p) 150)
+    :effect (and (increase (unit-count ?p ?u) 1)
+                 (unit-built ?p ?u)
+                 (decrease (resources ?p) 150))
+  )
+
+  (:action build-building
+    :parameters (?p - player ?b - buildingtype ?cost - amount)
+    :precondition (>= (resources ?p) 400)
+    :effect (and (has-building ?p ?b)
+                 (decrease (resources ?p) 400))
+  )
+
+  (:action destroy-unit
+    :parameters (?attacker - player ?defender - player ?u - unittype)
+    :precondition (and (> (unit-count ?defender ?u) 0)
+                       (> (research-level ?attacker) 0))
+    :effect (and (decrease (unit-count ?defender ?u) 1)
+                 (destroyed ?defender ?u))
+  )
+
+  (:action destroy-building
+    :parameters (?attacker - player ?defender - player ?b - buildingtype)
+    :precondition (has-building ?defender ?b)
+    :effect (destroyed ?defender ?b)
+  )
+)
+
+</domain>
+<objects>
+(:objects
+    p1 p2 - player
+    rifleman pulse_tank hover_tank light_quad rocket_launcher air_fighter
+    harvester - unittype
+    silo radar light_vehicle_factory barracks research_lab factory turret
+    - buildingtype
+  )
+</objects>
+<goal>
+as player 1 reach research level 4
+</goal>

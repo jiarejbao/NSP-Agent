@@ -1,0 +1,132 @@
+The task is to translate test goals expressed in a natural language
+text (written by someone who writes video game testing instructions)
+to automated planning goals in the PDDL language.
+
+We are dealing with classical STRIPS planning with numeric fluents.
+
+As input I will provide you with the domain in PDDL format, the
+list of all available objects along with their types
+and finally the natural language text representing the test goals.
+
+It may be the case that the provided natural language goals cannot
+be fully expressed as PDDL goals. Possible reasons for this could be:
+- the goal cannot be expressed in the formalism of classical planning
+  with numeric fluents in general
+- the provided domain does not contain predicates or function
+  definitions that match the desired goals
+- the goal cannot be expressed with the available objects provided
+- the provided goals are too ambiguous
+
+If the natural language goal is ambiguous or cannot be fully represented
+by the provided domain and objects, provide a short (2 or 3 sentences)
+explanation. In this this case start the message with
+"Goal cannot be expressed".
+
+If the goal can be expressed, then answer with the goal specification
+in PDDL format (the "(:goal)" clause) and  nothing else (no explanation,
+no comments, no remarks, no header or title). Try to express the goals
+simply and succinctly, i.e., avoid quantifiers and use as few expressions
+and predicates as necessary. Here is an example response:
+
+(:goal
+    (and
+        (made p1 pulse_tank_type)
+        (<= 1000 (resources p1))
+    )
+)
+
+Now I provide the actual input:
+
+<domain>
+(define (domain parking)
+ (:requirements :strips :typing :action-costs)
+ (:types car curb)
+ (:predicates 
+    (at-curb ?car - car) 
+    (at-curb-num ?car - car ?curb - curb)
+    (behind-car ?car ?front-car - car)
+    (car-clear ?car - car) 
+    (curb-clear ?curb - curb)
+ )
+
+(:functions (total-cost) - number)
+
+	(:action move-curb-to-curb
+		:parameters (?car - car ?curbsrc ?curbdest - curb)
+		:precondition (and 
+			(car-clear ?car)
+			(curb-clear ?curbdest)
+			(at-curb-num ?car ?curbsrc)
+		)
+		:effect (and 
+			(not (curb-clear ?curbdest))
+			(curb-clear ?curbsrc)
+			(at-curb-num ?car ?curbdest)
+			(not (at-curb-num ?car ?curbsrc))
+                        (increase (total-cost) 1)
+		)
+	)
+
+	(:action move-curb-to-car
+		:parameters (?car - car ?curbsrc - curb ?cardest - car)
+		:precondition (and 
+			(car-clear ?car)
+			(car-clear ?cardest)
+			(at-curb-num ?car ?curbsrc)
+			(at-curb ?cardest) 
+		)
+		:effect (and 
+			(not (car-clear ?cardest))
+			(curb-clear ?curbsrc)
+			(behind-car ?car ?cardest)
+			(not (at-curb-num ?car ?curbsrc))
+			(not (at-curb ?car))
+                        (increase (total-cost) 1)
+		)
+	)
+
+	(:action move-car-to-curb
+		:parameters (?car - car ?carsrc - car ?curbdest - curb)
+		:precondition (and 
+			(car-clear ?car)
+			(curb-clear ?curbdest)
+			(behind-car ?car ?carsrc)
+		)
+		:effect (and 
+			(not (curb-clear ?curbdest))
+			(car-clear ?carsrc)
+			(at-curb-num ?car ?curbdest)
+			(not (behind-car ?car ?carsrc))
+			(at-curb ?car)
+                        (increase (total-cost) 1)
+		)
+	)
+
+	(:action move-car-to-car
+		:parameters (?car - car ?carsrc - car ?cardest - car)
+		:precondition (and 
+			(car-clear ?car)
+			(car-clear ?cardest)
+			(behind-car ?car ?carsrc)
+			(at-curb ?cardest) 
+		)
+		:effect (and 
+			(not (car-clear ?cardest))
+			(car-clear ?carsrc)
+			(behind-car ?car ?cardest)
+			(not (behind-car ?car ?carsrc))
+                        (increase (total-cost) 1)
+		)
+	)
+)
+
+</domain>
+<objects>
+(:objects
+     car_00  car_01  car_02  car_03  car_04  car_05  car_06  car_07  car_08  car_09  car_10  car_11 - car
+     curb_0 curb_1 curb_2 curb_3 curb_4 curb_5 curb_6 - curb
+  )
+</objects>
+<goal>
+Park car 00 at curb 0, with car 07 behind car 00. Park car 01 at curb 1, with car 08 behind car 01. Park car 02 at curb 2, with car 09 behind car 02. Park car 03 at curb 3, with car 10 behind car 03. Park car 04 at curb 4, with car 11 behind car 04. Park car 05 at curb 5. Park car 06 at curb 6.
+</goal>

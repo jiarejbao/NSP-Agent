@@ -1,0 +1,344 @@
+The task is to translate test goals expressed in a natural language
+text (written by someone who writes video game testing instructions)
+to automated planning goals in the PDDL language.
+
+We are dealing with classical STRIPS planning with numeric fluents.
+
+As input I will provide you with the domain in PDDL format, the
+list of all available objects along with their types
+and finally the natural language text representing the test goals.
+
+It may be the case that the provided natural language goals cannot
+be fully expressed as PDDL goals. Possible reasons for this could be:
+- the goal cannot be expressed in the formalism of classical planning
+  with numeric fluents in general
+- the provided domain does not contain predicates or function
+  definitions that match the desired goals
+- the goal cannot be expressed with the available objects provided
+- the provided goals are too ambiguous
+
+If the natural language goal is ambiguous or cannot be fully represented
+by the provided domain and objects, provide a short (2 or 3 sentences)
+explanation. In this this case start the message with
+"Goal cannot be expressed".
+
+If the goal can be expressed, then answer with the goal specification
+in PDDL format (the "(:goal)" clause) and  nothing else (no explanation,
+no comments, no remarks, no header or title). Try to express the goals
+simply and succinctly, i.e., avoid quantifiers and use as few expressions
+and predicates as necessary. Here is an example response:
+
+(:goal
+    (and
+        (made p1 pulse_tank_type)
+        (<= 1000 (resources p1))
+    )
+)
+
+Now I provide the actual input:
+
+<domain>
+;; Woodworking
+;;
+
+(define (domain woodworking)
+  (:requirements :typing :action-costs)
+  (:types
+      acolour awood woodobj machine 
+      surface treatmentstatus
+      aboardsize apartsize - object
+      highspeed-saw glazer grinder immersion-varnisher
+      planer saw spray-varnisher - machine
+      board part - woodobj)
+
+  (:constants
+              verysmooth smooth rough - surface
+              varnished glazed untreated colourfragments - treatmentstatus
+              natural - acolour
+              small medium large - apartsize)
+
+  (:predicates 
+            (unused ?obj - part)
+            (available ?obj - woodobj)
+
+            (surface-condition ?obj - woodobj ?surface - surface)
+            (treatment ?obj - part ?treatment - treatmentstatus)
+            (colour ?obj - part ?colour - acolour)
+            (wood ?obj - woodobj ?wood - awood)
+            (boardsize ?board - board ?size - aboardsize)
+            (goalsize ?part - part ?size - apartsize)
+            (boardsize-successor ?size1 ?size2 - aboardsize)
+
+            (in-highspeed-saw ?b - board ?m - highspeed-saw)
+            (empty ?m - highspeed-saw)
+            (has-colour ?machine - machine ?colour - acolour)
+            (contains-part ?b - board ?p - part)
+            (grind-treatment-change ?old ?new - treatmentstatus)
+            (is-smooth ?surface - surface))
+      
+  (:functions (total-cost) - number
+            (spray-varnish-cost ?obj - part) - number
+            (glaze-cost ?obj - part) - number
+            (grind-cost ?obj - part) - number
+            (plane-cost ?obj - part) - number)
+
+  (:action do-immersion-varnish
+    :parameters (?x - part ?m - immersion-varnisher 
+                 ?newcolour - acolour ?surface - surface)
+    :precondition (and
+            (available ?x)
+            (has-colour ?m ?newcolour)
+            (surface-condition ?x ?surface)
+            (is-smooth ?surface)
+            (treatment ?x untreated))
+    :effect (and
+            (increase (total-cost) 10)
+            (not (treatment ?x untreated))
+            (treatment ?x varnished)
+            (not (colour ?x natural))
+            (colour ?x ?newcolour)))
+
+  (:action do-spray-varnish
+    :parameters (?x - part ?m - spray-varnisher 
+                 ?newcolour - acolour ?surface - surface)
+    :precondition (and
+            (available ?x)
+            (has-colour ?m ?newcolour)
+            (surface-condition ?x ?surface)
+            (is-smooth ?surface)
+            (treatment ?x untreated))
+    :effect (and 
+            (increase (total-cost) (spray-varnish-cost ?x))
+            (not (treatment ?x untreated))
+            (treatment ?x varnished)
+            (not (colour ?x natural))
+            (colour ?x ?newcolour)))
+
+  (:action do-glaze
+    :parameters (?x - part ?m - glazer 
+                 ?newcolour - acolour)
+    :precondition (and
+            (available ?x)
+            (has-colour ?m ?newcolour)
+            (treatment ?x untreated))
+    :effect (and 
+            (increase (total-cost) (glaze-cost ?x))
+            (not (treatment ?x untreated))
+            (treatment ?x glazed)
+            (not (colour ?x natural))
+            (colour ?x ?newcolour)))
+
+  (:action do-grind
+    :parameters (?x - part ?m - grinder ?oldsurface - surface
+                 ?oldcolour - acolour 
+                 ?oldtreatment ?newtreatment - treatmentstatus) 
+    :precondition (and 
+            (available ?x)
+            (surface-condition ?x ?oldsurface)
+            (is-smooth ?oldsurface)
+            (colour ?x ?oldcolour)
+            (treatment ?x ?oldtreatment)
+            (grind-treatment-change ?oldtreatment ?newtreatment))
+    :effect (and
+            (increase (total-cost) (grind-cost ?x))
+            (not (surface-condition ?x ?oldsurface))
+            (surface-condition ?x verysmooth)
+            (not (treatment ?x ?oldtreatment))
+            (treatment ?x ?newtreatment)
+            (not (colour ?x ?oldcolour))
+            (colour ?x natural)))
+
+  (:action do-plane
+    :parameters (?x - part ?m - planer ?oldsurface - surface
+                 ?oldcolour - acolour ?oldtreatment - treatmentstatus) 
+    :precondition (and 
+            (available ?x)
+            (surface-condition ?x ?oldsurface)
+            (treatment ?x ?oldtreatment)
+            (colour ?x ?oldcolour))
+    :effect (and
+            (increase (total-cost) (plane-cost ?x))
+            (not (surface-condition ?x ?oldsurface))
+            (surface-condition ?x smooth)
+            (not (treatment ?x ?oldtreatment))
+            (treatment ?x untreated)
+            (not (colour ?x ?oldcolour))
+            (colour ?x natural)))
+
+  (:action load-highspeed-saw
+    :parameters (?b - board ?m - highspeed-saw)
+    :precondition (and
+            (empty ?m)
+            (available ?b))
+    :effect (and
+            (increase (total-cost) 30)
+            (not (available ?b))
+            (not (empty ?m))
+            (in-highspeed-saw ?b ?m)))
+            
+  (:action unload-highspeed-saw
+    :parameters (?b - board ?m - highspeed-saw)
+    :precondition (in-highspeed-saw ?b ?m)
+    :effect (and
+            (increase (total-cost) 10)
+            (available ?b)
+            (not (in-highspeed-saw ?b ?m))
+            (empty ?m)))
+            
+  (:action cut-board-small
+    :parameters (?b - board ?p - part ?m - highspeed-saw ?w - awood
+                 ?surface - surface ?size_before ?size_after - aboardsize)
+    :precondition (and
+            (unused ?p)
+            (goalsize ?p small)
+            (in-highspeed-saw ?b ?m)
+            (wood ?b ?w)
+            (surface-condition ?b ?surface)
+            (boardsize ?b ?size_before)
+            (boardsize-successor ?size_after ?size_before))
+    :effect (and
+            (increase (total-cost) 10)
+            (not (unused ?p))
+            (available ?p)
+            (wood ?p ?w)
+            (surface-condition ?p ?surface)
+            (colour ?p natural)
+            (treatment ?p untreated)
+            (boardsize ?b ?size_after)))
+
+  (:action cut-board-medium
+    :parameters (?b - board ?p - part ?m - highspeed-saw ?w - awood
+                 ?surface - surface 
+                 ?size_before ?s1 ?size_after - aboardsize)
+    :precondition (and
+            (unused ?p)
+            (goalsize ?p medium)
+            (in-highspeed-saw ?b ?m)
+            (wood ?b ?w)
+            (surface-condition ?b ?surface)
+            (boardsize ?b ?size_before)
+            (boardsize-successor ?size_after ?s1)
+            (boardsize-successor ?s1 ?size_before))
+    :effect (and
+            (increase (total-cost) 10)
+            (not (unused ?p))
+            (available ?p)
+            (wood ?p ?w)
+            (surface-condition ?p ?surface)
+            (colour ?p natural)
+            (treatment ?p untreated)
+            (boardsize ?b ?size_after)))
+
+  (:action cut-board-large
+    :parameters (?b - board ?p - part ?m - highspeed-saw ?w - awood
+                 ?surface - surface 
+                 ?size_before ?s1 ?s2 ?size_after - aboardsize)
+    :precondition (and
+            (unused ?p)
+            (goalsize ?p large)
+            (in-highspeed-saw ?b ?m)
+            (wood ?b ?w)
+            (surface-condition ?b ?surface)
+            (boardsize ?b ?size_before)
+            (boardsize-successor ?size_after ?s1)
+            (boardsize-successor ?s1 ?s2)
+            (boardsize-successor ?s2 ?size_before))
+    :effect (and
+            (increase (total-cost) 10)
+            (not (unused ?p))
+            (available ?p)
+            (wood ?p ?w)
+            (surface-condition ?p ?surface)
+            (colour ?p natural)
+            (treatment ?p untreated)
+            (boardsize ?b ?size_after)))
+
+  (:action do-saw-small
+    :parameters (?b - board ?p - part ?m - saw ?w - awood
+                 ?surface - surface ?size_before ?size_after - aboardsize) 
+    :precondition (and 
+            (unused ?p)
+            (goalsize ?p small)
+            (available ?b)
+            (wood ?b ?w)
+            (surface-condition ?b ?surface)
+            (boardsize ?b ?size_before)
+            (boardsize-successor ?size_after ?size_before))
+    :effect (and
+            (increase (total-cost) 30)
+            (not (unused ?p))
+            (available ?p)
+            (wood ?p ?w)
+            (surface-condition ?p ?surface)
+            (colour ?p natural) 
+            (treatment ?p untreated)
+            (boardsize ?b ?size_after)))
+
+  (:action do-saw-medium
+    :parameters (?b - board ?p - part ?m - saw ?w - awood
+                 ?surface - surface 
+                 ?size_before ?s1 ?size_after - aboardsize) 
+    :precondition (and 
+            (unused ?p)
+            (goalsize ?p medium)
+            (available ?b)
+            (wood ?b ?w)
+            (surface-condition ?b ?surface)
+            (boardsize ?b ?size_before)
+            (boardsize-successor ?size_after ?s1)
+            (boardsize-successor ?s1 ?size_before))
+    :effect (and
+            (increase (total-cost) 30)
+            (not (unused ?p))
+            (available ?p)
+            (wood ?p ?w)
+            (surface-condition ?p ?surface)
+            (colour ?p natural) 
+            (treatment ?p untreated)
+            (boardsize ?b ?size_after)))
+
+  (:action do-saw-large
+    :parameters (?b - board ?p - part ?m - saw ?w - awood
+                 ?surface - surface 
+                 ?size_before ?s1 ?s2 ?size_after - aboardsize) 
+    :precondition (and 
+            (unused ?p)
+            (goalsize ?p large)
+            (available ?b)
+            (wood ?b ?w)
+            (surface-condition ?b ?surface)
+            (boardsize ?b ?size_before)
+            (boardsize-successor ?size_after ?s1)
+            (boardsize-successor ?s1 ?s2)
+            (boardsize-successor ?s2 ?size_before))
+    :effect (and
+            (increase (total-cost) 30)
+            (not (unused ?p))
+            (available ?p)
+            (wood ?p ?w)
+            (surface-condition ?p ?surface)
+            (colour ?p natural) 
+            (treatment ?p untreated)
+            (boardsize ?b ?size_after)))
+)
+
+</domain>
+<objects>
+(:objects
+    grinder0 - grinder
+    glazer0 - glazer
+    immersion-varnisher0 - immersion-varnisher
+    planer0 - planer
+    highspeed-saw0 - highspeed-saw
+    spray-varnisher0 - spray-varnisher
+    saw0 - saw
+    green white red black - acolour
+    teak mahogany - awood
+    p0 p1 p2 p3 p4 - part
+    b0 b1 - board
+    s0 s1 s2 s3 s4 s5 - aboardsize
+  )
+</objects>
+<goal>
+Make sure at the end of your test that the following conditions are true: - The part p0 is available, has the mauve colour, and its surface is smooth. - The part p1 is available, has the green colour, is made of mahogany, its surface is very smooth, and it is varnished. - The part p2 is available, has the mauve colour, and is glazed. - The part p3 is available, has the white colour, is made of mahogany, its surface is smooth, and it is glazed. - The part p4 is available, is made of teak, and is varnished.
+</goal>

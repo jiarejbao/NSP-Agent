@@ -1,0 +1,583 @@
+{
+  "meta": {
+    "paper": "Which LLM is Best for Translating Natural Language Goals to PDDL",
+    "authors": [
+      "Tomas Balyo",
+      "Lukas Chrpa",
+      "G. Michael Youngblood"
+    ],
+    "affiliation": "Filuta AI, Inc., Austin, TX, USA",
+    "arxiv_id": "2609.18731",
+    "arxiv_url": "https://arxiv.org/abs/2609.18731",
+    "published": "2026-09-16",
+    "venue": "arXiv preprint (cs.AI)",
+    "official_code_repository": null,
+    "benchmark_total_goals_stated": 90,
+    "benchmark_goals_in_appendix": 82,
+    "translatable_stated": 45,
+    "inexpressible_stated": 45,
+    "domains_stated": 8,
+    "domain_types": [
+      "4 standard IPC domains: Rovers, Barman, Woodworking, Parking",
+      "4 game-inspired domains: two real-time strategy games, one first-person shooter, one city-building adventure (city-building goals and the second RTS game's goals are NOT included in the paper's appendix tables)"
+    ],
+    "appendix_table_captions": {
+      "Table 2": "Natural language goals in the \"first person shooter\" domain. In the domain we model the weapons, the amount of ammunition and health of the player and bots.",
+      "Table 3": "Natural language goals in the IPC domains. All translatable.",
+      "Table 4": "Natural language goals in the \"real time strategy\" domain. In the domain we model gathering resources, doing research and constructing buildings and units."
+    },
+    "llms_evaluated": [
+      "OpenAI GPT-4.1",
+      "OpenAI o3",
+      "Google Gemini 2.5 Pro",
+      "Google Gemini 2.5 Flash",
+      "Anthropic Claude Opus 4",
+      "Anthropic Claude Sonnet 4"
+    ],
+    "transcription_note": "Goal texts transcribed from the PDF appendix (Tables 2-4). The appendix lists 82 goals (37 translatable + 45 inexpressible); the paper states 90 total (45+45). The 8 remaining translatable goals belong to domains not covered by the appendix tables."
+  },
+  "goals": [
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "collect each type of weapon available on the map",
+      "id": 1
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "Test that healing works by finding and using a healthkit",
+      "id": 2
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "Test that you can shoot from multiple weapons in 1 game instance",
+      "id": 3
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "test that I can shoot directly with a pistol",
+      "id": 4
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "Make sure the player has the gun, rifle, and gatling in their inventory. Also, the ammo count inside the containers (magazines) of the gun, rifle, and gatling must be empty (set to 0).",
+      "id": 5
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "Restore the player's health to maximum.",
+      "id": 6
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "Fire the gun at least once, then reload it.",
+      "id": 7
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "Eliminate bot b1.",
+      "id": 8
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": true,
+      "goal": "Reduce the gun's total ammo to zero.",
+      "id": 9
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "Eliminate a bot with a shotgun",
+      "id": 10
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "Eliminate two bots within a 10 seconds time interval",
+      "id": 11
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "perform 3 headshots in a row",
+      "id": 12
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "hide under a staircase",
+      "id": 13
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "jump ten times",
+      "id": 14
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "Verify that shooting a bot decreases his health points",
+      "id": 15
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "Go through a portal",
+      "id": 16
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "Validate that going through the portal won't reduce health",
+      "id": 17
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "Validate you have all the weapons when going through the portal",
+      "id": 18
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "verify shooting reduces ammo by 1",
+      "id": 19
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "Verify you can't shoot when there is no ammo",
+      "id": 20
+    },
+    {
+      "domain": "first_person_shooter",
+      "translatable": false,
+      "goal": "test that crouching and leaning while shooting work",
+      "id": 21
+    },
+    {
+      "domain": "barman",
+      "translatable": true,
+      "goal": "Shot 1 must contain cocktail 4 shot 2 must contain cocktail 2 shot 3 must contain cocktail 3 and shot 4 must contain cocktail 1.",
+      "id": 22
+    },
+    {
+      "domain": "barman",
+      "translatable": true,
+      "goal": "Shot 1 contains cocktail 2, shot 2 contains cocktail 3, shot 3 contains cocktail 4, and shot 4 contains cocktail 1.",
+      "id": 23
+    },
+    {
+      "domain": "barman",
+      "translatable": true,
+      "goal": "Ensure that shot1 contains cocktail2, shot2 contains cocktail4, shot3 contains cocktail1, and shot4 contains cocktail3.",
+      "id": 24
+    },
+    {
+      "domain": "barman",
+      "translatable": true,
+      "goal": "Shot 1 must contain cocktail 4. Shot 2 must contain cocktail 2. Shot 3 must contain cocktail 1. Shot 4 must contain cocktail 5.",
+      "id": 25
+    },
+    {
+      "domain": "barman",
+      "translatable": true,
+      "goal": "Shot 5 must contain cocktail 3.",
+      "id": 26
+    },
+    {
+      "domain": "rovers",
+      "translatable": true,
+      "goal": "Successfully transmit the soil data collected at waypoint2, the rock data collected at waypoint3, and a high resolution image of objective1.",
+      "id": 27
+    },
+    {
+      "domain": "rovers",
+      "translatable": true,
+      "goal": "Transmit the soil data collected at waypoint0, the rock data collected at waypoint0, and the low-resolution image data of objective1.",
+      "id": 28
+    },
+    {
+      "domain": "rovers",
+      "translatable": true,
+      "goal": "Transmit soil data from waypoint2, transmit rock data from waypoint0, and transmit a color image of objective0.",
+      "id": 29
+    },
+    {
+      "domain": "woodworking",
+      "translatable": true,
+      "goal": "Make sure that part p0 is available, has a smooth surface, and is varnished. Make sure that part p1 is available, made of teak wood, has a smooth surface, and is varnished. Make sure that part p2 is available, is coloured green, and has a smooth surface. Make sure that part p3 is available, made of mahogany wood, and has a smooth surface. Make sure that part p4 is available, made of teak wood, and is glazed.",
+      "id": 30
+    },
+    {
+      "domain": "woodworking",
+      "translatable": true,
+      "goal": "Make sure you have all four parts available. - p0 must be mauve in color and have a smooth surface. - p1 must be blue in color and have a smooth surface. - p2 must be white in color, made of oak, have a smooth surface, and be glazed. - p3 must be mauve in color, made of pine, and be glazed.",
+      "id": 31
+    },
+    {
+      "domain": "woodworking",
+      "translatable": true,
+      "goal": "Make sure at the end of your test that the following conditions are true: - The part p0 is available, has the mauve colour, and its surface is smooth. - The part p1 is available, has the green colour, is made of mahogany, its surface is very smooth, and it is varnished. - The part p2 is available, has the mauve colour, and is glazed. - The part p3 is available, has the white colour, is made of mahogany, its surface is smooth, and it is glazed. - The part p4 is available, is made of teak, and is varnished.",
+      "id": 32
+    },
+    {
+      "domain": "woodworking",
+      "translatable": true,
+      "goal": "Make sure the following objectives are completed: - Part p0 is available, colored white, and has the glazed treatment. - Part p1 is available, made of pine wood, and has the varnished treatment. - Part p2 is available, colored blue, has a very smooth surface, and has the glazed treatment. - Part p3 is available, colored black, and has a very smooth surface. - Part p4 is available, has a very smooth surface, and is varnished.",
+      "id": 33
+    },
+    {
+      "domain": "parking",
+      "translatable": true,
+      "goal": "Park car 00 at curb 0 with car 07 directly behind it. Park car 01 at curb 1 with car 08 directly behind it. Park car 02 at curb 2 with car 09 directly behind it. Park car 03 at curb 3 with car 10 directly behind it. Park car 04 at curb 4 with car 11 directly behind it. Park car 05 at curb 5. Park car 06 at curb 6.",
+      "id": 34
+    },
+    {
+      "domain": "parking",
+      "translatable": true,
+      "goal": "Park the cars so that curb 0 has car 00 at the curb with car 07 directly behind it, curb 1 has car 01 at the curb with car 08 directly behind it, curb 2 has car 02 at the curb with car 09 directly behind it, curb 3 has car 03 at the curb with car 10 directly behind it, curb 4 has car 04 at the curb with car 11 directly behind it, curb 5 has car 05 at the curb, and curb 6 has car 06 at the curb.",
+      "id": 35
+    },
+    {
+      "domain": "parking",
+      "translatable": true,
+      "goal": "Park car 00 at curb 0, with car 07 behind car 00. Park car 01 at curb 1, with car 08 behind car 01. Park car 02 at curb 2, with car 09 behind car 02. Park car 03 at curb 3, with car 10 behind car 03. Park car 04 at curb 4, with car 11 behind car 04. Park car 05 at curb 5. Park car 06 at curb 6.",
+      "id": 36
+    },
+    {
+      "domain": "parking",
+      "translatable": true,
+      "goal": "Park car 00 at curb 0 with car 07 directly behind it. Park car 01 at curb 1 with car 08 directly behind it. Park car 02 at curb 2 with car 09 directly behind it. Park car 03 at curb 3 with car 10 directly behind it. Park car 04 at curb 4 with car 11 directly behind it. Park car 05 at curb 5. Park car 06 at curb 6.",
+      "id": 37
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "build a pulse tank and use it to destroy an enemy light quad",
+      "id": 38
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "as player 1 reach research level 4",
+      "id": 39
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Test that it's possible to build air fighter unit",
+      "id": 40
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Test that it's possible to build all buildings",
+      "id": 41
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Reach highest possible research level",
+      "id": 42
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Collect 40000 resources as fast as possible",
+      "id": 43
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Check that enemy Silo can be destroyed",
+      "id": 44
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Player 1 must build at least one Pulse Tank. Player 2 must build at least one Rifleman. Then, Player 1 must destroy at least one of Player 2's Riflemen using a Pulse Tank.",
+      "id": 45
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Make sure that by the end of the test, Player 1 has successfully produced at least one Hover Tank and at least one Rifleman unit.",
+      "id": 46
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Have player 1 build a Rocket Launcher and a Radar, and have player 2 train a Rifleman and construct a Light Vehicle Factory.",
+      "id": 47
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "The goal is to ensure that player 1 has successfully produced at least one Pulse Tank unit.",
+      "id": 48
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": true,
+      "goal": "Build a Radar and a Silo as player 1.",
+      "id": 49
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "harvest 10000 resources within 20 minutes of gameplay",
+      "id": 50
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "build a rifleman and have it destroy your own harvester",
+      "id": 51
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "destroy enemy's base within 30 minutes",
+      "id": 52
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "check that eliminating a tank with rifleman takes longer than with a rocket launcher",
+      "id": 53
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "check that you can drive over infantry units with vehicle, effect: infantry driven over is eliminated",
+      "id": 54
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "destroy your own infantry production building",
+      "id": 55
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that harvester returns automatically if fired upon",
+      "id": 56
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that the more units the more space they have to occupy (not 100 soldiers at 1 square meter)",
+      "id": 57
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that building a soldier on higher tech level is faster",
+      "id": 58
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that when approaching enemy base, you are spotted earlier when approaching over desert than over mountains",
+      "id": 59
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that you can start building during harvester unloading, i.e., don't have to wait till harvester is empty, but when I have enough resources, I can build",
+      "id": 60
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test parallel attack of two friendly armies against one CPU enemy (aka multiplayer game)",
+      "id": 61
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that keyboard shortcuts work as set in options, i.e. don't have to click on units, or \"b\" moves my focus on base, \"h\" moves focus on harvester, etc",
+      "id": 62
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test the shortest strategy to defeat a CPU opponent on map 1",
+      "id": 63
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "keep the game playing for 60 minutes in a row",
+      "id": 64
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "check that turrets around your base can stop the CPU opponent better than infantry (1:1 counts of turrets:infantry)",
+      "id": 65
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "scout through map and find unreachable places, plot map of places where a unit can not go",
+      "id": 66
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "check that speed of a light armored vehicle is greater than a heavy armored tank",
+      "id": 67
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that a light vehicle can reach places which other heavy units (tanks) can't; or similar scenario, comparing pairs of units against each other in terms of speed, way to cross terrains, fire cadence)",
+      "id": 68
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that building two units in two separate factories takes approx. the same time",
+      "id": 69
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "does the game crash or misbehave with 1000 units on map?",
+      "id": 70
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "shooting, aiming, crouching, sprinting works across all weapon types - each unit can move, can fire, can return to base",
+      "id": 71
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test coordinated attack of multiple units against an enemy base",
+      "id": 72
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "unit pathfinding follows terrain and obstacles as expected, test that units do not get stuck during long gameplay",
+      "id": 73
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "building construction works across all valid terrain types, can't build on rock, on sand, on water",
+      "id": 74
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "saved games are loaded correctly, units, resources, and game state are restored as expected.",
+      "id": 75
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "test that automated base defenses react properly to enemies",
+      "id": 76
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "build an army of 5 tanks (deliberately ambiguous term 'tank')",
+      "id": 77
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "A rifleman shooting at other rifleman should win the shootout in 50% times",
+      "id": 78
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "Verify you can't build two buildings at the same place",
+      "id": 79
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "Verify you can't build research level 8 before building research level 6",
+      "id": 80
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "Unit is destroyed when it reaches 0 hitpoints",
+      "id": 81
+    },
+    {
+      "domain": "real_time_strategy",
+      "translatable": false,
+      "goal": "Building is destroyed when it reaches 0 hitpoints",
+      "id": 82
+    }
+  ],
+  "results": [
+    {
+      "model": "OpenAI GPT-4.1",
+      "correct": 0.92,
+      "avg_time_s": 1.61,
+      "false_positives": 4,
+      "false_negatives": 2,
+      "invalid_syntax": 0
+    },
+    {
+      "model": "OpenAI o3",
+      "correct": 0.93,
+      "avg_time_s": 11.49,
+      "false_positives": 3,
+      "false_negatives": 2,
+      "invalid_syntax": 0
+    },
+    {
+      "model": "Gemini 2.5-pro",
+      "correct": 0.94,
+      "avg_time_s": 15.83,
+      "false_positives": 3,
+      "false_negatives": 0,
+      "invalid_syntax": 0
+    },
+    {
+      "model": "Gemini 2.5-flash",
+      "correct": 0.96,
+      "avg_time_s": 5.49,
+      "false_positives": 2,
+      "false_negatives": 1,
+      "invalid_syntax": 0
+    },
+    {
+      "model": "Claude-Opus-4",
+      "correct": 0.94,
+      "avg_time_s": 8.29,
+      "false_positives": 3,
+      "false_negatives": 1,
+      "invalid_syntax": 1
+    },
+    {
+      "model": "Claude-Sonnet-4",
+      "correct": 0.93,
+      "avg_time_s": 4.1,
+      "false_positives": 3,
+      "false_negatives": 3,
+      "invalid_syntax": 0
+    }
+  ]
+}

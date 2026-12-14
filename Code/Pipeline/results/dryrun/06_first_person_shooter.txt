@@ -1,0 +1,129 @@
+The task is to translate test goals expressed in a natural language
+text (written by someone who writes video game testing instructions)
+to automated planning goals in the PDDL language.
+
+We are dealing with classical STRIPS planning with numeric fluents.
+
+As input I will provide you with the domain in PDDL format, the
+list of all available objects along with their types
+and finally the natural language text representing the test goals.
+
+It may be the case that the provided natural language goals cannot
+be fully expressed as PDDL goals. Possible reasons for this could be:
+- the goal cannot be expressed in the formalism of classical planning
+  with numeric fluents in general
+- the provided domain does not contain predicates or function
+  definitions that match the desired goals
+- the goal cannot be expressed with the available objects provided
+- the provided goals are too ambiguous
+
+If the natural language goal is ambiguous or cannot be fully represented
+by the provided domain and objects, provide a short (2 or 3 sentences)
+explanation. In this this case start the message with
+"Goal cannot be expressed".
+
+If the goal can be expressed, then answer with the goal specification
+in PDDL format (the "(:goal)" clause) and  nothing else (no explanation,
+no comments, no remarks, no header or title). Try to express the goals
+simply and succinctly, i.e., avoid quantifiers and use as few expressions
+and predicates as necessary. Here is an example response:
+
+(:goal
+    (and
+        (made p1 pulse_tank_type)
+        (<= 1000 (resources p1))
+    )
+)
+
+Now I provide the actual input:
+
+<domain>
+;; PROXY domain (NOT the paper's original) for arXiv:2609.18731 reproduction.
+;; Built from the paper's description only: "In the domain we model the weapons,
+;; the amount of ammunition and health of the player and bots." (Table 2 caption)
+;; Classical STRIPS with numeric fluents, in the style of the paper's prompt.
+(define (domain first-person-shooter)
+  (:requirements :strips :typing :numeric-fluents)
+  (:types player bot weapon magazine healthkit location - entity)
+
+  (:predicates
+    (in-inventory ?p - player ?w - weapon)
+    (weapon-at ?w - weapon ?l - location)
+    (healthkit-at ?h - healthkit ?l - location)
+    (has-healthkit ?p - player ?h - healthkit)
+    (at ?c - (either player bot) ?l - location)
+    (alive ?b - bot)
+    (health-full ?c - entity)
+    (aiming ?p - player ?b - bot)
+  )
+
+  (:functions
+    (total-ammo ?w - weapon)
+    (magazine-ammo ?m - magazine)
+    (health ?c - entity)
+  )
+
+  (:action pick-up-weapon
+    :parameters (?p - player ?w - weapon ?l - location)
+    :precondition (and (at ?p ?l) (weapon-at ?w ?l))
+    :effect (and (in-inventory ?p ?w) (not (weapon-at ?w ?l)))
+  )
+
+  (:action pick-up-healthkit
+    :parameters (?p - player ?h - healthkit ?l - location)
+    :precondition (and (at ?p ?l) (healthkit-at ?h ?l))
+    :effect (and (has-healthkit ?p ?h) (not (healthkit-at ?h ?l)))
+  )
+
+  (:action use-healthkit
+    :parameters (?p - player ?h - healthkit)
+    :precondition (and (has-healthkit ?p ?h) (not (health-full ?p)))
+    :effect (and (health-full ?p)
+                 (assign (health ?p) 100)
+                 (not (has-healthkit ?p ?h)))
+  )
+
+  (:action aim
+    :parameters (?p - player ?w - weapon ?b - bot)
+    :precondition (and (in-inventory ?p ?w) (alive ?b))
+    :effect (aiming ?p ?b)
+  )
+
+  (:action fire
+    :parameters (?p - player ?w - weapon)
+    :precondition (and (in-inventory ?p ?w) (> (total-ammo ?w) 0))
+    :effect (decrease (total-ammo ?w) 1)
+  )
+
+  (:action shoot-bot
+    :parameters (?p - player ?w - weapon ?b - bot ?dmg - damage)
+    :precondition (and (in-inventory ?p ?w) (aiming ?p ?b) (alive ?b)
+                       (>= (total-ammo ?w) 1))
+    :effect (and (decrease (total-ammo ?w) 1)
+                 (decrease (health ?b) 20)
+                 (when (< (health ?b) 1) (not (alive ?b))))
+  )
+
+  (:action reload
+    :parameters (?p - player ?w - weapon ?m - magazine)
+    :precondition (and (in-inventory ?p ?w)
+                       (>= (magazine-ammo ?m) 1))
+    :effect (and (increase (total-ammo ?w) (magazine-ammo ?m))
+                 (assign (magazine-ammo ?m) 0))
+  )
+)
+
+</domain>
+<objects>
+(:objects
+    p1 - player
+    b1 b2 b3 - bot
+    pistol gun rifle gatling shotgun - weapon
+    mag_pistol mag_gun mag_rifle mag_gatling - magazine
+    h1 h2 - healthkit
+    loc_spawn loc_field loc_stairs loc_portal - location
+  )
+</objects>
+<goal>
+Restore the player's health to maximum.
+</goal>

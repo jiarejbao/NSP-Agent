@@ -1,0 +1,70 @@
+{
+  "api": {
+    "base_url": "https://llm.ruciah.com/v1",
+    "api_key": "TO_BE_FILLED_FROM_ENV",
+    "model": "TO_BE_FILLED_FROM_ENV",
+    "ca_cert": null,
+    "temperature": 0.0,
+    "max_tokens": 4096,
+    "extra_body": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "timeout_s": 300,
+    "retries": 0,
+    "concurrency": 4
+  },
+  "paths": {
+    "env_file": "../Pipeline/.env",
+    "benchmark_json": "../../Data/benchmark_goals.json",
+    "prompt_template": "../../Data/prompt_template.txt",
+    "planetarium_data": "../../Data/Planetarium",
+    "results_dir": "results"
+  },
+  "tools": {
+    "val": "Validate",
+    "downward": "downward",
+    "downward_alias": "lama-first",
+    "downward_timeout_s": 120,
+    "enhsp_cmd": null,
+    "_enhsp_doc": "数值域(含 :functions)classic FD 解不了。enhsp_cmd 形如 [\"java\",\"-jar\",\"/path/enhsp.jar\",\"-o\",\"{domain}\",\"-f\",\"{problem}\",\"-planner\",\"das003\",\"-plan-out\",\"{plan_file}\"];为 null 时数值域跳过 L3。"
+  },
+  "repair": {
+    "max_attempts": 3,
+    "_doc": "1 次生成 + max_attempts-1 次修复(Rosa et al. 2026 的 1+2 配置)"
+  },
+  "domains": {
+    "barman": {
+      "domain_pddl": "../pddl-instances/ipc-2011/domains/barman-sequential-optimal/domain.pddl",
+      "instance_pddl": "../pddl-instances/ipc-2011/domains/barman-sequential-optimal/instances/instance-1.pddl",
+      "source": "ipc"
+    },
+    "rovers": {
+      "domain_pddl": "../pddl-instances/ipc-2002/domains/rovers-numeric-hand-coded/domain.pddl",
+      "instance_pddl": "../pddl-instances/ipc-2002/domains/rovers-numeric-hand-coded/instances/instance-1.pddl",
+      "source": "ipc"
+    },
+    "parking": {
+      "domain_pddl": "../pddl-instances/ipc-2011/domains/parking-sequential-optimal/domain.pddl",
+      "instance_pddl": "../pddl-instances/ipc-2011/domains/parking-sequential-optimal/instances/instance-1.pddl",
+      "source": "ipc"
+    },
+    "woodworking": {
+      "domain_pddl": "../pddl-instances/ipc-2011/domains/woodworking-sequential-optimal/domain.pddl",
+      "instance_pddl": "../pddl-instances/ipc-2011/domains/woodworking-sequential-optimal/instances/instance-1.pddl",
+      "source": "ipc"
+    },
+    "first_person_shooter": {
+      "domain_pddl": "../Pipeline/proxy_domains/first_person_shooter/domain.pddl",
+      "instance_pddl": "../Pipeline/proxy_domains/first_person_shooter/problem.pddl",
+      "source": "proxy (NOT the paper's original; built from Table 2 caption description)"
+    },
+    "real_time_strategy": {
+      "domain_pddl": "../Pipeline/proxy_domains/real_time_strategy/domain.pddl",
+      "instance_pddl": "../Pipeline/proxy_domains/real_time_strategy/problem.pddl",
+      "source": "proxy (NOT the paper's original; built from Table 4 caption description)"
+    },
+    "city_building_adventure": null
+  }
+}

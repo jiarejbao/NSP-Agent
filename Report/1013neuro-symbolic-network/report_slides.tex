@@ -1,0 +1,370 @@
+% 1013 开题报告: Beyond the Black Box (PPT 版面, 16:9)
+% 编译: 在本目录下 xelatex report_slides.tex (跑两遍)
+% 长文排版(约10页开题报告全文)备份在同目录 report.tex
+% 结构: Motivation(漏斗 6 帧) -> Related Work(漏斗 5 帧, 收口于语义完备性) -> Experiment Setup(初步设想 2 帧) -> 结语
+% 内容出处: 五篇核心文献均已对照原文核实; 数字标注见各帧; 2024-2026 前沿条目经 arXiv 核实。
+\documentclass[UTF8,aspectratio=169]{ctexbeamer}
+\usepackage{amsmath, amssymb, bm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+% 带圈数字 ①--⑳ (U+2460--2473) 默认归拉丁字体 (Latin Modern 无此字形, 会静默丢字),
+% 划归 CJK 字体输出
+\xeCJKDeclareCharClass{CJK}{"2460 -> "2473}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+
+% ---- 颜色与 TikZ 样式 (与 report.tex 系统图一致: 蓝=符号部件, 橙=LLM 部件, 绿=输出) ----
+\definecolor{cSym}{RGB}{219,231,249}    % 符号部件 蓝
+\definecolor{cNeu}{RGB}{252,229,205}    % LLM 部件 橙
+\definecolor{cOut}{RGB}{220,237,200}    % 最终输出 绿
+\definecolor{cGray}{RGB}{238,238,238}
+\tikzset{
+  blk/.style={draw=black!60, rounded corners=2pt, minimum height=0.62cm,
+              font=\scriptsize, align=center, inner sep=2.5pt},
+  sym/.style={blk, fill=cSym},
+  neu/.style={blk, fill=cNeu},
+  outp/.style={blk, fill=cOut},
+  ar/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\tiny\itshape, text=black!70},
+}
+
+\newcommand{\engine}{NSP-Agent}
+
+\title{开题报告\\[0.3em]Beyond the Black Box: Neuro-Symbolic Planning\\as the Path to Explainable and Verifiable LLM Agents}
+\author{汇报人：鲍家仁 · 2023201245}
+\date{2026-10-13}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+    \centering {\small 走向可解释、可验证 LLM 智能体的神经符号规划}
+\end{frame}
+
+% ======================================================================
+\section{Motivation}
+% ======================================================================
+
+\begin{frame}{Motivation 1：这个选题在回答什么}
+    LLM 正在成为智能体的决策核心，并进入医疗、金融、机器人等高风险场景。
+
+    \medskip
+    但是LLM端到端训练带来的黑箱性质，使决策的可靠性和可验证性存疑；
+
+    主流解决方案是Neuro-Symbolic Planning Agents, 通过神经部件和符号部件的配合检验决策的可靠性。
+
+    其中一个技术难点是符号规划器：非形式化NL问题和形式化PDDL问题之间的转化。
+
+    \begin{block}{核心问题}
+        Balyo et 2026的文章已经证明转化过程的语义正确性已经可以保障，最高达到96\%，但LM写出的形式化规划问题是否\alert{忠实且无遗漏}？——语义正确性正被逐步解决，\alert{语义完备性}既没有实现方案，也没有测量工具。
+    \end{block}
+
+    本选题将构建\textbf{NSP agent}，改进现有的符号规划器，聚焦于\alert{语义完备性的实现与测量}。
+
+\end{frame}
+
+\begin{frame}{Motivation 2：失败证据的两个层面与出处}
+    % 说明: 这两个层面是本选题的归纳, 不是某一篇文献的原始划分; 逐层标注出处与证据强度。
+    \begin{block}{层面①：规划不可靠 —— 有直接实证}
+        构造满足前置条件链的动作序列需要组合推理；LLM 以近似恒定的计算量处理任意输入，无法随组合复杂度伸缩。实证＝PlanBench 基准（Valmeekam et al., NeurIPS 2023 D\&B）——构造与结果见后两帧。
+    \end{block}
+    \begin{block}{层面②：自我纠错不可靠 —— 有间接实证}
+        「验证比生成容易」对 LLM 不成立：图着色任务上自我批评式迭代不优于基线，还会把碰巧正确的答案改错；24 点谜题上 LLM 的批评常不着边际（Stechly et al. 2023/2024；转引自 LLM-Modulo 论文 \S2.2，Kambhampati et al., ICML 2024）。
+    \end{block}
+    \begin{itemize}
+        \item 一句话强度：①有直接实证，②有间接实证——两者的保证强度不同，不混用。
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Motivation 3：测量工具——PlanBench 如何出题与判卷}
+    % 漏斗第二层: 先讲清楚测量本身可信, 再看结果。
+    \begin{block}{怎么出题：形式化域, 排除检索}
+        \begin{itemize}
+            \item 用国际规划竞赛（IPC）风格的形式化域出题：Blocksworld 600 题、Logistics 285 题，八项子能力课程（计划生成/代价最优/验证/执行推理/目标改写/复用/重规划/泛化）合计约 26250 条提示；
+            \item 域描述完整写进提示——答题只依赖提示内的规则，不需要任何背景知识。
+        \end{itemize}
+    \end{block}
+    \begin{block}{怎么判卷：机器判, 人不在环内}
+        \begin{itemize}
+            \item Fast Downward 求出标准答案；LLM 的计划交 VAL 逐步模拟：逐动作核对前置条件、终点核对全部目标；解析不出合法计划直接判错；
+            \item 防检索设计：混淆版本——动作/对象名换成误导性词语或随机字母数字串，语义结构不动；对经典规划器零影响。
+        \end{itemize}
+    \end{block}
+    {\footnotesize 配置：GPT-4（8k 上下文，2023 年 3--6 月）与 InstructGPT-3（text-davinci-002），温度 0，one-shot 自然语言提示（原文附录 A.2）。}
+\end{frame}
+
+\begin{frame}{Motivation 3：PlanBench 测量结果（Blocksworld 域，600 题）}
+    \begin{center}
+        \small
+        \begin{tabular}{@{}lcc@{}}
+            \toprule
+            任务                 & GPT-4                 & InstructGPT-3          \\
+            \midrule
+            计划生成               & 206/600（34.3\%）       & 41/600（6.8\%）          \\
+            代价最优规划             & 198/600（33\%）         & 35/600（5.8\%）          \\
+            计划验证               & 352/600（58.6\%）       & 72/600（12\%）           \\
+            计划执行推理             & 191/600（31.8\%）       & 4/600（0.6\%）           \\
+            \midrule
+            \alert{混淆命名后的计划生成} & \alert{26/600（4.3\%）} & \alert{14/600（0.23\%）} \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \vspace{0.3em}
+    \centering {\footnotesize 据原文第 10 页表 1、第 15 页表 2（arXiv v4）；混淆只换名字、不换语义结构，对经典规划器毫无影响。}
+\end{frame}
+
+\begin{frame}{Motivation 3：归因与出路}
+    \begin{block}{归因一：成绩来自检索，不是推理}
+        混淆只动名字，成绩即从 34.3\% 崩到 4.3\%；后续六款旗舰模型（GPT-4o、Claude-3-Opus 等）在混淆域上最高仍不足 5\%——能力缺口是结构性的，不随换代消失。
+    \end{block}
+    \begin{block}{归因二：「自己验证自己」不可靠}
+        连验算别人的计划都只有 58.6\%；图着色上自我批评把对的改错。凡可靠性来自 LLM 自评的闭环，都没有可靠性来源。
+    \end{block}
+    \begin{block}{出路}
+        失败的根子是\alert{模型内部没有可供检查的计算过程}。出路＝把组合推理外包给行为可预测、结论可证明的部件——\textbf{符号规划器}。
+    \end{block}
+\end{frame}
+
+\begin{frame}{Motivation 4：神经部件与符号部件的能力分界}
+    % 表述取自各文献原文的论证, 非本书引申。
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{LLM 擅长（文献原话的归纳）}
+                \begin{itemize}
+                    \item 「把 PDDL 当另一种语言，重写规划问题本质是一次机器翻译任务」（LLM+P \S3.A）
+                    \item LLM 擅长\textbf{建模动作间的因果依赖}，而非\textbf{排序动作序列}（Guan et al. \S1）
+                    \item 通用近似知识源：候选生成、格式转换、规约补全、语义诊断（LLM-Modulo \S3.4）
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{符号部件擅长}
+                \begin{itemize}
+                    \item 可靠且完备：模型上有解必给出解，且可保证最优（LLM+P \S4.A）
+                    \item 计划有效性可由独立工具逐步模拟判定（VAL，Howey et al., 2004）
+                    \item 判定可复跑：同一输入必得同一输出，结果可复核
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+    \begin{block}{设计直觉（互补性已被两端分别证实）}
+        分界线：\alert{非形式 $\leftrightarrow$ 形式的转换与语义诊断归 LLM；形式模型内的可保证推理归符号器}。LLM+P 七域最难关卡 0 $\to$ 90\%+；Guan et al. 域模型经纠错后支撑规划器 95\%--100\%。
+    \end{block}
+\end{frame}
+
+% ======================================================================
+\section{Related Work}
+% ======================================================================
+
+\begin{frame}{Related Work 1：一条主线，三个阶段}
+    \begin{center}
+        \begin{tikzpicture}[node distance=0.45cm and 0.8cm]
+            \node[neu, minimum width=3.5cm, minimum height=1.05cm] (a) {LLM 直接规划\\（2022 前后）};
+            \node[sym, minimum width=3.5cm, minimum height=1.05cm, right=of a] (b) {翻译式管线\\LLM+P（2023）};
+            \node[sym, minimum width=3.5cm, minimum height=1.05cm, right=of b] (c) {生成-批判闭环\\LLM-Modulo（2024）};
+            \draw[ar] (a) -- node[lbl, above] {失败：检索非推理} (b);
+            \draw[ar] (b) -- node[lbl, above] {失败：静默错＋开环} (c);
+            \node[lbl, below=0.25cm of a, text width=3.6cm, align=center] {解决：自然语言接口\\留下：混淆即崩塌};
+            \node[lbl, below=0.25cm of b, text width=3.6cm, align=center] {解决：求解可靠性外包\\留下：翻译静默错、域文件人工};
+            \node[lbl, below=0.25cm of c, text width=3.6cm, align=center] {解决：放行计划有保证\\留下：触发仅限批判反馈、修复靠重猜};
+        \end{tikzpicture}
+    \end{center}
+
+    \begin{itemize}
+        \item \textbf{分支一（域模型构建）}：Guan et al., NeurIPS 2023——LLM 构建 PDDL 域模型 + VAL/人双通道纠错；交规划器 95\%/100\%，远优于用模型回提示纠正 LLM 自己排的计划（48\%/33\%）。
+        \item \textbf{分支二（域级程序）}：Silver et al., AAAI 2024——一域一份 Python 程序；四类自动调试反馈；Heavy 域 0.60 对提升决策表的 0。
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Related Work 2：路线一 LLM 直接规划 \& 路线二 翻译式管线}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{路线一：LLM 直接规划}
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{神经部件}：GPT-4 等，one-shot/zero-shot 提示直接生成计划（提示附完整域描述）；变体 ReAct、SayCan
+                    \item \textbf{符号部件}：无参与求解（FD/VAL 仅评测判卷）
+                    \item \textbf{代表数字}：PlanBench 计划生成 34.3\%；混淆 4.3\%
+                    \item \textbf{局限}：检索非推理；换模型、微调无实质改善
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \begin{block}{路线二：翻译式管线（LLM+P, Liu et al. 2023）}
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{神经部件}：GPT-4（温度 0）＝问题文件翻译器＋计划回译；靠一对（自然语言, PDDL）示例对齐格式
+                    \item \textbf{符号部件}：Fast Downward（最优/次优两配置，限 200 s）；域文件\alert{人工提供}
+                    \item \textbf{改良}：求解外包——Blocksworld 90、Grippers 95(100)、Storage 85
+                    \item \textbf{局限}：翻译\alert{静默}出错（漏初始条件$\to$不可解或最优解于错误模型）；开环单次；无示例对$\approx$0
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+    \vspace{0.2em}
+    {\footnotesize 数字出处：LLM+P 表 I（p.5），括号＝次优配置口径；失败例 Floortile 漏一块初始瓷砖即不可解。}
+\end{frame}
+
+\begin{frame}{Related Work 3：路线三 域模型构建 \& 路线四 生成-批判循环}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{路线三：域模型构建（Guan et al., NeurIPS 2023）}
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{神经部件}：GPT-4＝域模型构建器＋PDDL$\leftrightarrow$自然语言接口；五段式提示逐动作生成、全域重跑一遍
+                    \item \textbf{符号部件}：VAL（语法/类型检查＋回提示）；FD 求解；\alert{人类专家}管事实错误
+                    \item \textbf{改良}：域文件人工给$\to$自动化；下游 95\%/100\%（对裸 LLM 15\%/0\%）
+                    \item \textbf{局限}：59 处错误 VAL 只抓 3 处语法、56 处事实错误靠人；排序归 LLM 仅 48\%/33\%；完全可观测假设
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \begin{block}{路线四：生成-批判循环（LLM-Modulo, ICML 2024）}
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{神经部件}：LLM＝候选生成＋格式转换＋规约补全＋软批判者；元控制器汇集批评回提示
+                    \item \textbf{符号部件}：\alert{硬批判者}（VAL 等）把守正确性；建设性批判者可基于部分规划器
+                    \item \textbf{改良}：放行计划获得正确性保证：Blocksworld 82\%（15 轮内）、Logistics 70\%；TravelPlanner 0.7\%$\to$约六倍（10 轮）
+                    \item \textbf{局限}：触发仅限批判反馈；修复＝重猜计划；候选枯竭则空转（Mystery BW $\approx$10\%）；立场+案例性质
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Related Work 4：2024--2026 前沿研究}
+    \begin{block}{聚焦：Which LLM is Best for Translating Natural Language Goals to PDDL（Balyo, Chrpa \& Youngblood, arXiv:2609.18731, 2026）}
+        \footnotesize
+        六个主流模型的目标级翻译正确率全部 $>$92\%（最高 Gemini~2.5~Flash 96\%）——\alert{语义正确性已基本实现}；
+        但其测量止步于目标部分：\alert{语义完备性尚未实现，也没有测量工具}。
+    \end{block}
+    \footnotesize
+    \begin{itemize}
+        \item \textbf{Toward PDDL Planning Copilot}（Benyamin et al., arXiv:2509.12987, 2025）：LLM 编排 PDDL 建模工具链——\alert{工具化}。
+        \item \textbf{Planning in the Dark}（Huang, Lipovetzky \& Cohn, arXiv:2402.11786；ICAPS 2025 演示 PDDL-GenAI）：无专家的自然语言$\to$PDDL$\to$规划管线——\alert{去专家化}。
+        \item \textbf{LLM-PDDL 规划}（Mahdavi et al., arXiv:2407.12979, Borealis AI）：环境交互反馈迭代修正域/问题文件——\alert{交互式纠错}。
+    \end{itemize}
+    \begin{block}{判断}
+        \footnotesize
+        赛道活跃，语义正确性接近收尾；\alert{语义完备性的实现与测量}无人认领——这正是 Limitation 与 Contribution 的聚焦点。
+    \end{block}
+\end{frame}
+
+\begin{frame}{Related Work 5：Limitation 与本研究的 Contribution}
+    \begin{block}{Limitation：语义完备性}
+        \scriptsize
+        \begin{itemize}
+            \item \textbf{语法层近解决}：目标级翻译六模型 $>$92\%（arXiv:2609.18731），约束解码工具成熟（PICARD、Outlines）；
+            \item \textbf{语义完备性未实现}：裸 GPT-4 自造谓词、漏初始条件（LLM+P p.3）；Guan et al.\ 59 处错误中 VAL 只抓 3 处语法、56 处事实错误靠人；arXiv:2609.18731 只测目标部分——\alert{完整问题文件层面没有自动方案}；
+            \item \textbf{无测量工具}：现有评测不含语义完备性维度——没有评测集，也没有指标。
+        \end{itemize}
+    \end{block}
+    \begin{block}{本研究的 Contribution：语义完备性的实现与测量（只做 C1）}
+        \scriptsize
+        \begin{itemize}
+            \item \textbf{实现}：LLM＋语法引导解码保证语法正确（现成工具，不构成贡献）；语义层加三道约束——谓词/对象\alert{类型一致}、初始状态与目标对自然语言描述的\alert{覆盖对齐}、\alert{双向回译}比对，不一致处回提示修复；
+            \item \textbf{测量}：按六类错误构建语义完备性评测集（漏初始条件/漏目标/多目标/谓词近义/参数错位/类型错），给出\alert{完备性得分}与逐类正确率；
+            \item \textbf{验收}：在 PlanBench 各域标准问题上，相对无约束基线的完备性得分提升幅度。
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% ======================================================================
+\section{Experiment Setup}
+% ======================================================================
+
+\begin{frame}{Experiment Setup（初步设想）：聚焦语义完备性的实现与测量}
+    \begin{block}{研究问题}
+        \footnotesize
+        给定自然语言目标 $g$ 与域模型 $D$，生成问题文件 $P$，使 $P$ \alert{语法正确}且\alert{语义完备}——忠实于 $g$ 且无遗漏。
+    \end{block}
+
+    \begin{block}{实现：翻译＋三道语义约束}
+        \footnotesize
+        \begin{itemize}
+            \item 语法：约束解码（Outlines 式文法约束，现成工具）；
+            \item 约束一（类型/覆盖）：$g$ 提到的对象与条件逐项出现在 \texttt{:objects}/\texttt{:init}/\texttt{:goal}；
+            \item 约束二（双向回译）：$P$ 反渲染回自然语言与 $g$ 比对，差异报告回提示修复；
+            \item 约束三（可解性探查）：FD 报不可解时定位失真子句回提示。
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{测量：语义完备性评测集与指标}
+        \footnotesize
+        按六类错误人工注入（漏初始条件/漏目标/多目标/谓词近义/参数错位/类型错），报告\alert{完备性得分}与逐类正确率，对照无约束基线。
+    \end{block}
+
+        {\footnotesize\itshape 只聚焦 C1，随复现结果滚动修订。假设边界：域模型 $D$ 给定且正确（可由 Guan et al.\ 流程辅助构建）；测量在经典规划的封闭世界假设下进行。}
+\end{frame}
+
+\begin{frame}{Experiment Setup（初步设想）：翻译管线结构}
+    \begin{center}
+        \resizebox{0.96\textwidth}{!}{%
+            \begin{tikzpicture}[
+                    node distance=6mm and 9mm,
+                    arr/.style={-{Stealth[length=2.4mm]}, thick},
+                    lbl/.style={font=\scriptsize\itshape, text=black!70}
+                ]
+                \node[neu, minimum height=0.85cm] (user) {自然语言目标\\（用户输入）};
+                \node[neu, minimum height=0.85cm, right=of user] (tr) {约束解码\\翻译器（LLM）};
+                \node[sym, minimum height=0.85cm, right=of tr] (chk1) {语法/类型\\检查器};
+                \node[sym, minimum height=0.85cm, below=of chk1] (chk2) {语义完备检查\\（覆盖/双向回译）};
+                \node[sym, minimum height=0.85cm, right=of chk2] (fd) {Fast Downward\\（可解性探查）};
+                \node[outp, minimum height=0.85cm, right=of fd] (out) {问题文件\\（语法正确且语义完备）};
+                \draw[arr] (user) -- (tr);
+                \draw[arr] (tr) -- (chk1);
+                \draw[arr] (chk1) -- (chk2);
+                \draw[arr] (chk2) -- (fd);
+                \draw[arr] (fd) -- (out);
+                \draw[arr, dashed] (chk1.north) to[out=120,in=60] node[lbl, above] {修复回提示} (tr.north);
+                \draw[arr, dashed] (chk2.west) to[out=170,in=-20] node[lbl, below left] {差异回提示} (tr.south east);
+                \draw[arr, dashed] (fd.south) to[out=-110,in=-70] node[lbl, below] {失真定位回提示} (tr.south);
+            \end{tikzpicture}}
+    \end{center}
+    \begin{itemize}
+        \item 橙色＝LLM 部件（翻译与修复），蓝色＝检查部件（判定可复跑），绿色＝输出。
+        \item 三道检查各带一条虚线回路：不通过即回提示修复，直至全部通过或达到轮数上限。
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{TimeLine}
+    \begin{center}
+        \small
+        \begin{tabular}{@{}llp{8.6cm}@{}}
+            \toprule
+            里程碑 & 时间         & 内容与验收                         \\
+            \midrule
+            M1  & 第 2--3 周   & 继续阅读参考文献，熟悉PlanBench，复现四条技术路线 \\
+            M2  & 第 4--6 周   & 聚焦problem PDDL改写的符号部件，做复现实验   \\
+            M3  & 第 6--9 周   & 提出优化的符号部件方案，搭建Agent，做评测实验     \\
+            M4  & 第 9--12 周  & 消融实验、诊断实验等                    \\
+            M5  & 第 12--14 周 & 论文撰写与投稿                       \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \begin{itemize}
+        \item 大部分部件有成熟开源实现（约束解码库、Fast Downward、VAL、开源 LLM），方案不含模型训练。
+        \item 域文件双模式（人工提供 / LLM 辅助构建），以隔离翻译质量与域模型质量两类变量。
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{结语}
+    \begin{block}{一句话立场}
+        让神经部件与符号部件各自只做被证明擅长且被证明可靠的事；本选题从第一步做起——\alert{把自然语言目标翻译成语法正确且语义完备的规划问题}。
+    \end{block}
+    \begin{itemize}
+        \item 漏斗收口：五篇核心文献与 2024--2026 前沿提供了度量（PlanBench）、管线原型（LLM+P）、域模型构建（Guan et al.）、域级程序（Silver et al.）、闭环原则（LLM-Modulo）与语义正确性的测量（arXiv:2609.18731）；
+        \item 本研究聚焦\alert{语义完备性的实现与测量}：实现＝三道语义约束的翻译流程，测量＝评测集与完备性得分。
+    \end{itemize}
+
+    \vfill
+    \centering {\large 请老师批评指正！}
+\end{frame}
+
+\end{document}

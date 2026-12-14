@@ -1,0 +1,250 @@
+% NSP-Agent 2026-11-24 报告(版式参考 Report/1102 的中文 beamer)
+% 编译:xelatex report.tex(或 latexmk -xelatex report.tex)
+\documentclass{ctexbeamer}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamersize{text margin left=1.2em, text margin right=1.2em}
+
+\title{NSP-Agent 语义完备性:分层判定器建设与 Planetarium 首轮指标}
+\subtitle{初版 Agent(翻译层 + 符号层 + 修复回路)~·~Qwen3.8 分层评测}
+\author{2023201245}
+\date{2026-11-24}
+\begin{document}
+
+\begin{frame}
+\titlepage
+\footnotesize 内容与代码:\texttt{logging.md(11-24)}~·~\texttt{Code/Agent/}~·~结果~\texttt{Code/Agent/results/}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{本次工作总览}
+\begin{itemize}
+  \item \textbf{测试数据选择}:Planetarium 全量落地 \texttt{Data/Planetarium/}(本地正本 \textbf{145{,}918} 条;test 15{,}943 / train 129{,}975),作 L2/L3 主力评测集;文献一 82 条 NL goal 作不可表达判别(L4)数据;
+  \item \textbf{测试指标构建}:分层语义完备性指标 L0--L3 全链路自动化(语法 → 域一致性 → 语义等价 → 目标可达);rejudge 自动重判与 11-02 人工评测\textbf{逐项对齐};
+  \item \textbf{Agent 初版搭建}:\texttt{Code/Agent/} —— LLM 翻译层 + 符号层判定(VAL + Fast-Downward + planetarium oracle)+ Rosa 式修复回路;
+  \item \textbf{首轮实验}:Planetarium 分层抽样端到端跑通;正式运行因服务器 CPU 被其他进程挤占而中止于 n=25,以初步表先走通全流程。
+\end{itemize}
+\footnotesize 出处:\texttt{Report/1124/report.md}、\texttt{Code/Agent/README.md}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{文献补全:从 goal 级翻译到 problem 级语义完备性}
+\begin{itemize}
+  \item \textbf{文献一 [1]}:前沿 LLM 在 PDDL goal 翻译任务上\textbf{已经效果不错}——6 个模型正确率全部 $>$92\%(Gemini 2.5 Flash 96\% 最高),全程仅 1 例语法错误;
+  \item \textbf{文献二 [2]}(构建测试数据集):Planetarium——13 万条 NL $\to$ 完整 problem 基准,图同构判语义等价、全自动判分;结论:各 LLM 语义正确率\textbf{普遍很低且随问题规模恶化};
+  \item \textbf{文献三 [3]}(构建评测指标):Rosa et al.——operational 五关(解析/一致性/求解/VAL/critic)与 reference(结构匹配/语义等价)双层指标 + 结构化报错修复回路;
+  \item \textbf{对本项目的启示}:goal 级翻译可用 $\neq$ problem 级形式化可用——必须自建测试数据与分层指标,且语义正确性由符号工具裁定,不由 LLM 裁判。
+\end{itemize}
+\footnotesize 完整论文标题见末页 Reference
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{测试数据介绍}
+\begin{block}{主力:Planetarium [2](NL 轨迹描述 $\to$ 完整 PDDL problem)}
+\begin{itemize}
+  \item \textbf{size}:本地正本 \textbf{145{,}918} 条(test 15{,}943 / train 129{,}975),abstract/explicit 四组合 $\times$ 5 档命题规模;
+  \item \textbf{domain}:blocksworld、gripper、floor-tile(另有 rover 等域约 6k 条可作扩展);
+  \item \textbf{数据结构}:每条 = NL 问题描述 + 参考 problem(\texttt{:objects}/\texttt{:init}/\texttt{:goal});参考答案齐全 $\Rightarrow$ L2 图同构 / L3 可达性\textbf{全自动判分}。
+\end{itemize}
+\end{block}
+\begin{block}{补充:文献一 82 条 NL goal(用于 L4 不可表达判别)}
+\begin{itemize}
+  \item 45 可表达 + 45 不可表达(附录实收 82 条),8 域(IPC 4 + 游戏 4);
+  \item 参考 goal 未公开 $\Rightarrow$ L2 无法全自动,仅用于 rejudge 重判与 L4 的 FP/FN 统计。
+\end{itemize}
+\end{block}
+\footnotesize 出处:\texttt{Data/Planetarium/}(\texttt{download.py})、\texttt{Data/README.md}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{测试指标:L0--L6 分层体系}
+\begin{table}
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+层 & 指标 & 判定工具(全自动) & 状态 \\
+\midrule
+L0 & 语法有效 & PDDL parser / VAL 解析 & \checkmark \\
+L1 & 域一致性(谓词/元数/对象) & \texttt{pddl\_check}(纯 Python) & \checkmark \\
+L2 & 语义等价(对参考答案) & Planetarium 图同构(无需 planner) & \checkmark(限支持域) \\
+L3 & 目标可达性(对域模型) & FD(经典)/ ENHSP(数值) & 部分(缺 ENHSP) \\
+L4 & 不可表达判别 & FP / FN 统计 & \checkmark \\
+L5 & 推理原子能力 & ACPBench 7 任务 [4] & 待接 \\
+L6 & 稳健性 & 多次运行方差 / 污染检查 & 已见必要 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+  \item \textbf{如何用指标解释语义完备性}:从``能解析''到``语义正确''逐层收紧——L0/L1 答``形式上对不对'',L2 答``与参考答案是否同一个问题'',L3 答``目标在域模型里做不做得成'';
+  \item 关键原则(Rosa et al.\ [3] 实证):\textbf{operational(L0$\wedge$L1$\wedge$L3)通过 $\neq$ 语义正确(L2)}(0.583 vs 0.417),两族必须分开报告;
+  \item LLM 当裁判不可靠(与人工一致仅 13/24),语义判定必须落在符号工具。
+\end{itemize}
+\footnotesize 出处:\texttt{logging.md} Q1
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{Agent 架构 1:Translator(prompt 模板)}
+\begin{block}{prompt 模板(文献一 Figure-1 模板 / Planetarium problem 模板)}
+\footnotesize
+\texttt{\{domain 声明全文\}} + \texttt{\{objects 对象清单\}} + \texttt{\{NL 描述\}}\\
+$\longrightarrow$ 输出 \texttt{problem.pddl}(\texttt{:objects} / \texttt{:init} / \texttt{:goal})
+\end{block}
+\begin{itemize}
+  \item 文献一三条 prompt 结论(已复用):
+    \begin{itemize}
+      \item 只放对象清单,防大 instance ``lost in the middle'';
+      \item prompt 内置不可表达示例,压 FP;
+      \item 要求简洁 goal(少用量词/谓词),同时提升正确率与可读性。
+    \end{itemize}
+  \item 模型:Qwen3.8-27B-FP8(IAH 网关,temperature=0,思考关闭);
+  \item LLM 只负责生成,不承担正确性(LLM-Modulo [5])。
+\end{itemize}
+\footnotesize 出处:\texttt{Code/Agent/translator.py}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{Agent 架构 2:Verifier(符号层判定)}
+\begin{center}
+\footnotesize
+L0 语法(pddl\_check)$\;\rightarrow\;$L1 域一致性$\;\rightarrow\;$L2 图同构(planetarium oracle)$\;\rightarrow\;$L3 可达性(FD + VAL)
+\end{center}
+\begin{itemize}
+  \item 逐层判定,任一层失败即产出\textbf{结构化报错}(接上游解析器的精确异常,而非笼统报错),供修复回路回喂;
+  \item 全部判定落在符号工具,全程不跑 LLM:
+    \begin{itemize}
+      \item L0/L1:\texttt{pddl\_check} 纯 Python 解析与静态检查;
+      \item L2:图同构判语义等价,无需 planner(限 planetarium 支持域);
+      \item L3:Fast-Downward 求解 + VAL 验证(数值域待 ENHSP)。
+    \end{itemize}
+  \item \texttt{operational\_pass} = L0$\wedge$L1$\wedge$(L3 未证伪);FD 双向验证通过:可达 $\to$ True,不可达 $\to$ 诚实 None,不误判。
+\end{itemize}
+\footnotesize 出处:\texttt{Code/Agent/verifier.py}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{Agent 架构 3:Repair Loop(修复回路)}
+\begin{itemize}
+  \item \textbf{循环逻辑}:verifier 的结构化报错回喂\textbf{同一生成器},1 次生成 + 2 次修复;
+  \item \textbf{四停机条件}(Rosa [3]):判定通过 / 输出未变 / 无可行动反馈 / 修复预算用尽;
+  \item \textbf{消融实证}(6 条,seed=7):
+    \begin{itemize}
+      \item 无修复:L0 4/6;
+      \item 笼统报错回喂:无恢复;
+      \item 精确解析异常回喂:\textbf{L0 6/6($+$33pp),L2 不变}。
+    \end{itemize}
+  \item 复现 Rosa``修复利 operational、不利 reference''结论:修复回路提升可用性,但不改善语义正确性。
+\end{itemize}
+\footnotesize 出处:\texttt{Code/Agent/repair\_loop.py}、消融记录 \texttt{Code/Agent/README.md}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{Agent 分工情况与循环逻辑(整体)}
+\begin{center}
+\footnotesize
+\begin{tabular}{ccc}
+NL 目标/描述 & $\longrightarrow$ & \textbf{translator}(prompt 模板生成 problem.pddl) \\
+ & & $\downarrow$ \textbf{verifier} \\
+ & & \; L0 $\to$ L1 $\to$ L2 $\to$ L3(结构化报错) \\
+ & $\longleftarrow$ & \textbf{repair\_loop}(报错回喂,1 生成 + 2 修复,四停机条件)
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{分工原则}(LLM-Modulo [5]):LLM 只生成,正确性全部由符号工具判定;LLM 裁判不可靠,不进入判定链;
+  \item \textbf{两个运行入口}:\texttt{rejudge.py}(重判文献一 82 条,L0/L1/L3/L4)与 \texttt{run\_planetarium.py}(分层抽样 / 并发 / 断点续跑,L0--L3 端到端);
+  \item 确定性实证:temperature=0 同 seed 复跑出现一例 L2 True$\leftrightarrow$False 翻转 $\Rightarrow$ 正式指标需多次运行取均值(L6)。
+\end{itemize}
+\footnotesize 出处:\texttt{Code/Agent/README.md} 架构图
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{第一次实验:Experiment Setup}
+\begin{itemize}
+  \item \textbf{数据筛选}:Planetarium \texttt{test} split 分层抽样(域 $\times$ 规模档,w16),配额 \textbf{1{,}820} 条,含 L3(FD);经典域即可全自动走 L0--L3;
+  \item \textbf{并发选择}:LLM 调用并发 \texttt{workers=8}(\texttt{--stratify 1820 --workers 8 --split test}),单条预算 1 生成 + 2 修复;
+  \item \textbf{模型}:Qwen3.8-27B-FP8,temperature=0,思考关闭;
+  \item \textbf{流程验证}:先以冒烟 10 条(blocksworld)走通 translator $\to$ verifier $\to$ repair 全链,再起正式运行。
+\end{itemize}
+\footnotesize 出处:\texttt{Code/Agent/run\_planetarium.py}、\texttt{results/formal2000\_run.log}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{实验意外:CPU 满载假象}
+\begin{itemize}
+  \item \textbf{现象}:正式运行期间服务器 CPU 占用一直满载,\textbf{误以为是 nsp 进程在正常计算};
+  \item \textbf{排查}:检查后发现是其他进程同时运行挤占 CPU——内存随之波动,系统持续换页,CPU 实际一直在处理内存,没有真正运行 nsp 进程;
+  \item \textbf{后果}:正式评测实际未推进,中止于 n=25;
+  \item \textbf{处置}:已完成部分即时落盘;\texttt{--resume} 可随时零重复续跑;长任务改用 \texttt{setsid} 完全脱离宿主进程树,机器空闲时补全配额。
+\end{itemize}
+\footnotesize 出处:\texttt{results/formal2000\_run.log}、\texttt{logging.md} 11-24 实录
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{实验结果:初步分层指标(Qwen3.8,n=25,先走通全流程)}
+\textbf{总体}(初步:配额未完成、域覆盖受中止时点影响,仅作管线验证与方向参考):
+\begin{itemize}
+  \item L0 可解析 24/25 = \textbf{96.0\%}\quad·\quad L2 语义等价 8/25 = \textbf{32.0\%}\quad·\quad L3 可达 21/25 = 84.0\%;
+  \item 平均 24.8s/条(w16),LLM 调用 25 次,FD+VAL 全程参与。
+\end{itemize}
+\begin{center}\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+domain & $n$ & L0 & L2 & L2\% \\
+\midrule
+blocksworld & 6 & 6 & 4 & 67\% \\
+floor-tile & 14 & 13 & 4 & 29\% \\
+gripper & 5 & 5 & 0 & 0\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}\footnotesize
+  \item 解读:L0 仅 1 条失败(离析式 goal 被域语法拒绝);L2 远低于文献一 goal 级翻译的 $>$92\%——\textbf{problem 级形式化难度随输出完整性陡增},与 Planetarium 论文结论一致;gripper 0/5 待扩样核实。
+\end{itemize}
+\footnotesize 出处:\texttt{results/planetarium\_Qwen3.8-27B-FP8\_20261124\_135810.jsonl}
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{结论与下一步}
+\begin{itemize}
+  \item \textbf{结论}:L0--L3 分层判定已全链路自动化;``专家半自动复核''被压缩到两处:数值域 L3(缺 ENHSP)与文献一 goal 模式 L2(参考答案未公开);
+  \item \textbf{下一步}:
+    \begin{enumerate}
+      \item \textbf{跑完完整数据集}:机器空闲时 \texttt{--resume} 补全 1{,}820 条配额(已完成 25 条零重复),多次运行取均值(L6),再扩至 test 全量 15{,}943 条;
+      \item \textbf{与 LLM 结果对比}:符号判定 vs LLM 裁判(Rosa:critic 与人工一致仅 13/24);与文献一 goal 级 $>$92\% 对比,量化 problem 级难度差;
+      \item \textbf{改进 Agent 架构}:装配 ENHSP 补齐 19 条数值域 L3(FPS/RTS/rovers/woodworking);给 FPS/RTS proxy 域写 Planetarium 式 oracle,游戏域纳入 L2。
+    \end{enumerate}
+\end{itemize}
+\footnotesize 出处:\texttt{Report/1124/report.md} §四
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}[fragile]{附:复现命令(全部可断点续跑)}
+\footnotesize
+\begin{verbatim}
+cd Code/Agent
+python3 -I rejudge.py                  # 重判文献一(L0/L1/L3/L4)
+python3 ../../Data/Planetarium/download.py  # Planetarium 全量数据
+python3 run_planetarium.py --stratify 1820 --workers 8 --split test
+python3 run_planetarium.py ... --resume results/<file>   # 零重复续跑
+\end{verbatim}
+结果文件:\texttt{Code/Agent/results/\{auto\_rejudge\_\*, planetarium\_*\}}。
+\end{frame}
+
+%---------------------------------------------------------------
+\begin{frame}{Reference}
+\footnotesize
+\begin{enumerate}
+  \item T. Balyo, L. Chrpa, N. Youngblood. \textit{Which LLM is Best for Translating Natural Language Goals to PDDL?} arXiv:2609.18731, 2026.
+  \item Z. Zuo, et al. \textit{Planetarium: A Rigorous Benchmark for Accessing the Faithfulness of LLMs in Planning}. NAACL 2025, arXiv:2407.03321.
+  \item Rosa et al. \textit{Grounded Evaluation and Repair for NL-to-PDDL Problem Generation}. arXiv:2609.09898, 2026.
+  \item M. Kokel, et al. \textit{ACPBench: Reasoning about Action, Change, and Planning}. AAAI 2025, arXiv:2410.05669.
+  \item S. Kambhampati, et al. \textit{LLMs Can't Plan, But Can Help Planning in LLM-Modulo Frameworks}. ICML 2024, arXiv:2402.01817.
+  \item B. Liu, et al. \textit{LLM+P: Empowering Large Language Models with Optimal Planning Proficiency}. arXiv:2304.11477, 2023.
+  \item E. La Malfa, et al. \textit{End-to-end PDDL Planning with Hardcoded and Dynamic Agents}. arXiv:2512.09629, 2025.
+  \item BatsResearch. \textit{Text2World: Benchmarking Large Language Models for Symbolic World Model Generation}. arXiv:2502.13092, 2025.
+\end{enumerate}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,32 @@
+# NSP-Agent .gitignore(2026-12-14 方案,讲解见 logging.md # 12-14)
+# 原则:仓库只进四类东西 —— 源码 / 配置(不含密钥) / 实验结果记录 / 文档与报告(.tex+.pdf+.bbl)。
+# 被忽略内容的复原方式统一收口在 scripts/restore_env.sh。
+
+# --- 密钥:永不进仓库(模板 .env.example 已随仓库) ---
+.env
+
+# --- Python 产物 ---
+__pycache__/
+*.pyc
+
+# --- 第三方 git 克隆(体积大/自带 .git,复原 = 重新 clone) ---
+Code/planetarium/
+Code/pddl-instances/
+
+# --- HuggingFace 数据快照 ~68MB(复原 = python3 Data/Planetarium/download.py) ---
+Data/Planetarium/planetarium-hf/
+
+# --- LaTeX 编译产物(保留 .tex/.pdf;.bbl 必须跟仓库走 ——
+#     report.tex 引仓库外的 ../../knowledge/bibs/refs.bib,fresh clone 编不出 .bbl) ---
+Report/**/*.aux
+Report/**/*.log
+Report/**/*.nav
+Report/**/*.out
+Report/**/*.snm
+Report/**/*.toc
+Report/**/*.vrb
+Report/**/*.blg
+Report/**/*.synctex.gz
+
+# --- Claude Code 本地配置(本机另有全局 ~/.config/git/ignore,此处为换机兜底) ---
+.claude/settings.local.json

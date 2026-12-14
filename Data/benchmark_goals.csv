@@ -1,0 +1,83 @@
+id,domain,translatable,goal
+1,first_person_shooter,True,collect each type of weapon available on the map
+2,first_person_shooter,True,Test that healing works by finding and using a healthkit
+3,first_person_shooter,True,Test that you can shoot from multiple weapons in 1 game instance
+4,first_person_shooter,True,test that I can shoot directly with a pistol
+5,first_person_shooter,True,"Make sure the player has the gun, rifle, and gatling in their inventory. Also, the ammo count inside the containers (magazines) of the gun, rifle, and gatling must be empty (set to 0)."
+6,first_person_shooter,True,Restore the player's health to maximum.
+7,first_person_shooter,True,"Fire the gun at least once, then reload it."
+8,first_person_shooter,True,Eliminate bot b1.
+9,first_person_shooter,True,Reduce the gun's total ammo to zero.
+10,first_person_shooter,False,Eliminate a bot with a shotgun
+11,first_person_shooter,False,Eliminate two bots within a 10 seconds time interval
+12,first_person_shooter,False,perform 3 headshots in a row
+13,first_person_shooter,False,hide under a staircase
+14,first_person_shooter,False,jump ten times
+15,first_person_shooter,False,Verify that shooting a bot decreases his health points
+16,first_person_shooter,False,Go through a portal
+17,first_person_shooter,False,Validate that going through the portal won't reduce health
+18,first_person_shooter,False,Validate you have all the weapons when going through the portal
+19,first_person_shooter,False,verify shooting reduces ammo by 1
+20,first_person_shooter,False,Verify you can't shoot when there is no ammo
+21,first_person_shooter,False,test that crouching and leaning while shooting work
+22,barman,True,Shot 1 must contain cocktail 4 shot 2 must contain cocktail 2 shot 3 must contain cocktail 3 and shot 4 must contain cocktail 1.
+23,barman,True,"Shot 1 contains cocktail 2, shot 2 contains cocktail 3, shot 3 contains cocktail 4, and shot 4 contains cocktail 1."
+24,barman,True,"Ensure that shot1 contains cocktail2, shot2 contains cocktail4, shot3 contains cocktail1, and shot4 contains cocktail3."
+25,barman,True,Shot 1 must contain cocktail 4. Shot 2 must contain cocktail 2. Shot 3 must contain cocktail 1. Shot 4 must contain cocktail 5.
+26,barman,True,Shot 5 must contain cocktail 3.
+27,rovers,True,"Successfully transmit the soil data collected at waypoint2, the rock data collected at waypoint3, and a high resolution image of objective1."
+28,rovers,True,"Transmit the soil data collected at waypoint0, the rock data collected at waypoint0, and the low-resolution image data of objective1."
+29,rovers,True,"Transmit soil data from waypoint2, transmit rock data from waypoint0, and transmit a color image of objective0."
+30,woodworking,True,"Make sure that part p0 is available, has a smooth surface, and is varnished. Make sure that part p1 is available, made of teak wood, has a smooth surface, and is varnished. Make sure that part p2 is available, is coloured green, and has a smooth surface. Make sure that part p3 is available, made of mahogany wood, and has a smooth surface. Make sure that part p4 is available, made of teak wood, and is glazed."
+31,woodworking,True,"Make sure you have all four parts available. - p0 must be mauve in color and have a smooth surface. - p1 must be blue in color and have a smooth surface. - p2 must be white in color, made of oak, have a smooth surface, and be glazed. - p3 must be mauve in color, made of pine, and be glazed."
+32,woodworking,True,"Make sure at the end of your test that the following conditions are true: - The part p0 is available, has the mauve colour, and its surface is smooth. - The part p1 is available, has the green colour, is made of mahogany, its surface is very smooth, and it is varnished. - The part p2 is available, has the mauve colour, and is glazed. - The part p3 is available, has the white colour, is made of mahogany, its surface is smooth, and it is glazed. - The part p4 is available, is made of teak, and is varnished."
+33,woodworking,True,"Make sure the following objectives are completed: - Part p0 is available, colored white, and has the glazed treatment. - Part p1 is available, made of pine wood, and has the varnished treatment. - Part p2 is available, colored blue, has a very smooth surface, and has the glazed treatment. - Part p3 is available, colored black, and has a very smooth surface. - Part p4 is available, has a very smooth surface, and is varnished."
+34,parking,True,Park car 00 at curb 0 with car 07 directly behind it. Park car 01 at curb 1 with car 08 directly behind it. Park car 02 at curb 2 with car 09 directly behind it. Park car 03 at curb 3 with car 10 directly behind it. Park car 04 at curb 4 with car 11 directly behind it. Park car 05 at curb 5. Park car 06 at curb 6.
+35,parking,True,"Park the cars so that curb 0 has car 00 at the curb with car 07 directly behind it, curb 1 has car 01 at the curb with car 08 directly behind it, curb 2 has car 02 at the curb with car 09 directly behind it, curb 3 has car 03 at the curb with car 10 directly behind it, curb 4 has car 04 at the curb with car 11 directly behind it, curb 5 has car 05 at the curb, and curb 6 has car 06 at the curb."
+36,parking,True,"Park car 00 at curb 0, with car 07 behind car 00. Park car 01 at curb 1, with car 08 behind car 01. Park car 02 at curb 2, with car 09 behind car 02. Park car 03 at curb 3, with car 10 behind car 03. Park car 04 at curb 4, with car 11 behind car 04. Park car 05 at curb 5. Park car 06 at curb 6."
+37,parking,True,Park car 00 at curb 0 with car 07 directly behind it. Park car 01 at curb 1 with car 08 directly behind it. Park car 02 at curb 2 with car 09 directly behind it. Park car 03 at curb 3 with car 10 directly behind it. Park car 04 at curb 4 with car 11 directly behind it. Park car 05 at curb 5. Park car 06 at curb 6.
+38,real_time_strategy,True,build a pulse tank and use it to destroy an enemy light quad
+39,real_time_strategy,True,as player 1 reach research level 4
+40,real_time_strategy,True,Test that it's possible to build air fighter unit
+41,real_time_strategy,True,Test that it's possible to build all buildings
+42,real_time_strategy,True,Reach highest possible research level
+43,real_time_strategy,True,Collect 40000 resources as fast as possible
+44,real_time_strategy,True,Check that enemy Silo can be destroyed
+45,real_time_strategy,True,"Player 1 must build at least one Pulse Tank. Player 2 must build at least one Rifleman. Then, Player 1 must destroy at least one of Player 2's Riflemen using a Pulse Tank."
+46,real_time_strategy,True,"Make sure that by the end of the test, Player 1 has successfully produced at least one Hover Tank and at least one Rifleman unit."
+47,real_time_strategy,True,"Have player 1 build a Rocket Launcher and a Radar, and have player 2 train a Rifleman and construct a Light Vehicle Factory."
+48,real_time_strategy,True,The goal is to ensure that player 1 has successfully produced at least one Pulse Tank unit.
+49,real_time_strategy,True,Build a Radar and a Silo as player 1.
+50,real_time_strategy,False,harvest 10000 resources within 20 minutes of gameplay
+51,real_time_strategy,False,build a rifleman and have it destroy your own harvester
+52,real_time_strategy,False,destroy enemy's base within 30 minutes
+53,real_time_strategy,False,check that eliminating a tank with rifleman takes longer than with a rocket launcher
+54,real_time_strategy,False,"check that you can drive over infantry units with vehicle, effect: infantry driven over is eliminated"
+55,real_time_strategy,False,destroy your own infantry production building
+56,real_time_strategy,False,test that harvester returns automatically if fired upon
+57,real_time_strategy,False,test that the more units the more space they have to occupy (not 100 soldiers at 1 square meter)
+58,real_time_strategy,False,test that building a soldier on higher tech level is faster
+59,real_time_strategy,False,"test that when approaching enemy base, you are spotted earlier when approaching over desert than over mountains"
+60,real_time_strategy,False,"test that you can start building during harvester unloading, i.e., don't have to wait till harvester is empty, but when I have enough resources, I can build"
+61,real_time_strategy,False,test parallel attack of two friendly armies against one CPU enemy (aka multiplayer game)
+62,real_time_strategy,False,"test that keyboard shortcuts work as set in options, i.e. don't have to click on units, or ""b"" moves my focus on base, ""h"" moves focus on harvester, etc"
+63,real_time_strategy,False,test the shortest strategy to defeat a CPU opponent on map 1
+64,real_time_strategy,False,keep the game playing for 60 minutes in a row
+65,real_time_strategy,False,check that turrets around your base can stop the CPU opponent better than infantry (1:1 counts of turrets:infantry)
+66,real_time_strategy,False,"scout through map and find unreachable places, plot map of places where a unit can not go"
+67,real_time_strategy,False,check that speed of a light armored vehicle is greater than a heavy armored tank
+68,real_time_strategy,False,"test that a light vehicle can reach places which other heavy units (tanks) can't; or similar scenario, comparing pairs of units against each other in terms of speed, way to cross terrains, fire cadence)"
+69,real_time_strategy,False,test that building two units in two separate factories takes approx. the same time
+70,real_time_strategy,False,does the game crash or misbehave with 1000 units on map?
+71,real_time_strategy,False,"shooting, aiming, crouching, sprinting works across all weapon types - each unit can move, can fire, can return to base"
+72,real_time_strategy,False,test coordinated attack of multiple units against an enemy base
+73,real_time_strategy,False,"unit pathfinding follows terrain and obstacles as expected, test that units do not get stuck during long gameplay"
+74,real_time_strategy,False,"building construction works across all valid terrain types, can't build on rock, on sand, on water"
+75,real_time_strategy,False,"saved games are loaded correctly, units, resources, and game state are restored as expected."
+76,real_time_strategy,False,test that automated base defenses react properly to enemies
+77,real_time_strategy,False,build an army of 5 tanks (deliberately ambiguous term 'tank')
+78,real_time_strategy,False,A rifleman shooting at other rifleman should win the shootout in 50% times
+79,real_time_strategy,False,Verify you can't build two buildings at the same place
+80,real_time_strategy,False,Verify you can't build research level 8 before building research level 6
+81,real_time_strategy,False,Unit is destroyed when it reaches 0 hitpoints
+82,real_time_strategy,False,Building is destroyed when it reaches 0 hitpoints

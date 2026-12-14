@@ -1,0 +1,7 @@
+model,correct,avg_time_s,false_positives,false_negatives,invalid_syntax
+OpenAI GPT-4.1,0.92,1.61,4,2,0
+OpenAI o3,0.93,11.49,3,2,0
+Gemini 2.5-pro,0.94,15.83,3,0,0
+Gemini 2.5-flash,0.96,5.49,2,1,0
+Claude-Opus-4,0.94,8.29,3,1,1
+Claude-Sonnet-4,0.93,4.1,3,3,0

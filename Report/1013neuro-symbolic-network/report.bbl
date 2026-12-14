@@ -1,0 +1,202 @@
+\begin{thebibliography}{18}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Kambhampati et~al.(2024)Kambhampati, Valmeekam, Guan, Verma, Stechly,
+  Bhambri, Saldyt, and Murthy]{kambhampati2024llmmodulo}
+Subbarao Kambhampati, Karthik Valmeekam, Lin Guan, Mudit Verma, Kaya Stechly,
+  Siddhant Bhambri, Lucas Saldyt, and Anil Murthy.
+\newblock {LLM}s can't plan, but can help planning in {LLM}-modulo frameworks.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}, volume 235, 2024.
+\newblock URL \url{https://arxiv.org/abs/2402.01817}.
+\newblock LLM-Modulo：LLM
+  与外部可靠验证器双向迭代的生成-批判框架，本方向架构定位的理论依据.
+  arXiv:2402.01817.
+
+\bibitem[Valmeekam et~al.(2023)Valmeekam, Marquez, Olmo, Sreedharan, and
+  Kambhampati]{valmeekam2023planbench}
+Karthik Valmeekam, Matthew Marquez, Alberto Olmo, Sarath Sreedharan, and
+  Subbarao Kambhampati.
+\newblock {PlanBench}: An extensible benchmark for evaluating large language
+  models on planning and reasoning about change.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS),
+  Datasets and Benchmarks Track}, volume~36, 2023.
+\newblock URL \url{https://arxiv.org/abs/2206.10498}.
+\newblock PlanBench：LLM 规划能力的标准评测基准；LLM
+  直接生成计划不可靠的实证依据（arXiv v1 为 2022）.
+  arXiv:2206.10498.
+
+\bibitem[Shinn et~al.(2023)Shinn, Cassano, Berman, Gopinath, Narasimhan, and
+  Yao]{shinn2023reflexion}
+Noah Shinn, Federico Cassano, Edward Berman, Ashwin Gopinath, Karthik
+  Narasimhan, and Shunyu Yao.
+\newblock Reflexion: Language agents with verbal reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2303.11366}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2303.11366}.
+\newblock
+  Reflexion：语言化自我反思迭代改进，无外部验证器的重规划对照.
+  arXiv:2303.11366.
+
+\bibitem[McDermott et~al.(1998)McDermott, Ghallab, Howe, Knoblock, Ram, Veloso,
+  Weld, and Wilkins]{mcdermott1998pddl}
+Drew McDermott, Malik Ghallab, Adele Howe, Craig Knoblock, Ashwin Ram, Manuela
+  Veloso, Daniel Weld, and David Wilkins.
+\newblock {PDDL}---the planning domain definition language.
+\newblock Technical Report CVC-98-003/DCS TR-1165, Yale Center for
+  Computational Vision and Control, 1998.
+\newblock PDDL 的原始定义文档，为 AIPS-98 规划竞赛制定.
+
+\bibitem[Fox and Long(2003)]{fox2003pddl21}
+Maria Fox and Derek Long.
+\newblock {PDDL2.1}: An extension to {PDDL} for expressing temporal planning
+  domains.
+\newblock \emph{Journal of Artificial Intelligence Research}, 20:\penalty0
+  61--124, 2003.
+\newblock PDDL2.1：为 PDDL
+  扩展时序动作与数值流量，第三次国际规划竞赛（IPC-2002）的规范语言.
+
+\bibitem[Helmert(2006)]{helmert2006fastdownward}
+Malte Helmert.
+\newblock The fast downward planning system.
+\newblock \emph{Journal of Artificial Intelligence Research}, 26:\penalty0
+  191--246, 2006.
+\newblock Fast Downward 经典规划器，事实标准；LLM+P
+  等翻译式管线的求解后端.
+
+\bibitem[Howey et~al.(2004)Howey, Long, and Fox]{howey2004val}
+Richard Howey, Derek Long, and Maria Fox.
+\newblock {VAL}: Automatic plan validation, continuous effects and mixed
+  initiative planning using {PDDL}.
+\newblock In \emph{Proceedings of the 16th IEEE International Conference on
+  Tools with Artificial Intelligence (ICTAI)}, pages 294--301, 2004.
+\newblock VAL 计划验证器：检验计划在 PDDL
+  语义下是否合法的工具.
+
+\bibitem[Liu et~al.(2023)Liu, Jiang, Zhang, Liu, Zhang, Biswas, and
+  Stone]{liu2023llmp}
+Bo~Liu, Yuqian Jiang, Xiaohan Zhang, Qiang Liu, Shiqi Zhang, Joydeep Biswas,
+  and Peter Stone.
+\newblock {LLM+P}: Empowering large language models with optimal planning
+  proficiency.
+\newblock \emph{arXiv preprint arXiv:2304.11477}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2304.11477}.
+\newblock LLM+P：LLM 把自然语言规划问题翻译为
+  PDDL，交经典规划器求解后回译；本方向的翻译式管线
+  baseline. arXiv:2304.11477.
+
+\bibitem[Guan et~al.(2023)Guan, Valmeekam, Sreedharan, and
+  Kambhampati]{guan2023worldmodels}
+Lin Guan, Karthik Valmeekam, Sarath Sreedharan, and Subbarao Kambhampati.
+\newblock Leveraging pre-trained large language models to construct and utilize
+  world models for model based task planning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~36, 2023.
+\newblock URL \url{https://arxiv.org/abs/2305.14909}.
+\newblock LLM+PDDL：LLM 构建 PDDL 域模型，PDDL validator
+  与人类反馈迭代纠错（社区俗称 LLM+PDDL）. arXiv:2305.14909.
+
+\bibitem[Silver et~al.(2024)Silver, Dan, Srinivas, Tenenbaum, Kaelbling, and
+  Katz]{silver2024genplan}
+Tom Silver, Soham Dan, Kavitha Srinivas, Joshua~B. Tenenbaum, Leslie~Pack
+  Kaelbling, and Michael Katz.
+\newblock Generalized planning in {PDDL} domains with pretrained large language
+  models.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence (AAAI)}, volume~38, 2024.
+\newblock URL \url{https://arxiv.org/abs/2305.11014}.
+\newblock LLM 作广义规划器：GPT-4 合成 Python 程序为整个 PDDL
+  域生成计划，四类自动调试反馈. arXiv:2305.11014.
+
+\bibitem[Scholak et~al.(2021)Scholak, Schucher, and
+  Bahdanau]{scholak2021picard}
+Torsten Scholak, Nathan Schucher, and Dzmitry Bahdanau.
+\newblock {PICARD}: Parsing incrementally for constrained auto-regressive
+  decoding from language models.
+\newblock In \emph{Proceedings of the 2021 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, 2021.
+\newblock URL \url{https://arxiv.org/abs/2109.05093}.
+\newblock
+  PICARD：解码时增量解析、逐步拒绝非法词元的约束解码；语法引导解码的工具线.
+  arXiv:2109.05093.
+
+\bibitem[Poesia et~al.(2022)Poesia, Polozov, Le, Tiwari, Soares, Meek, and
+  Gulwani]{poesia2022synchromesh}
+Gabriel Poesia, Oleksandr Polozov, Vu~Le, Ashish Tiwari, Gustavo Soares,
+  Christopher Meek, and Sumit Gulwani.
+\newblock Synchromesh: Reliable code generation from pre-trained language
+  models.
+\newblock \emph{arXiv preprint arXiv:2201.11227}, 2022.
+\newblock URL \url{https://arxiv.org/abs/2201.11227}.
+\newblock Synchromesh：语义约束解码（Constrained Semantic Decoding）.
+  arXiv:2201.11227.
+
+\bibitem[Willard and Louf(2023)]{willard2023outlines}
+Brandon~T. Willard and R{\'e}mi Louf.
+\newblock Efficient guided generation for large language models.
+\newblock \emph{arXiv preprint arXiv:2307.09702}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2307.09702}.
+\newblock
+  Outlines：有限状态机引导的约束解码，按正则/上下文无关文法生成合法文本.
+  arXiv:2307.09702.
+
+\bibitem[Xie et~al.(2024)Xie, Zhang, Chen, Zhu, Lou, Tian, Xiao, and
+  Su]{xie2024travelplanner}
+Jian Xie, Kai Zhang, Jiangjie Chen, Tinghui Zhu, Renze Lou, Yuandong Tian,
+  Yanghua Xiao, and Yu~Su.
+\newblock {TravelPlanner}: A benchmark for real-world planning with language
+  agents.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}, volume 235, 2024.
+\newblock URL \url{https://arxiv.org/abs/2402.01622}.
+\newblock TravelPlanner：带多类硬约束的现实旅行规划基准，纯
+  LLM 与工具增强均难通过约束检查. arXiv:2402.01622.
+
+\bibitem[Zheng et~al.(2024)Zheng, Mishra, Zhang, Chen, Chen, Nova, Hou, Cheng,
+  Le, Chi, and Zhou]{zheng2024naturalplan}
+Huaixiu~Steven Zheng, Swaroop Mishra, Hugh Zhang, Xinyun Chen, Minmin Chen,
+  Azade Nova, Le~Hou, Heng-Tze Cheng, Quoc~V. Le, Ed~H. Chi, and Denny Zhou.
+\newblock {Natural Plan}: Benchmarking {LLMs} on natural language planning.
+\newblock \emph{arXiv preprint arXiv:2406.04520}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2406.04520}.
+\newblock Natural
+  Plan：无需工具调用的自然语言规划基准（行程/会议/日历排程）.
+  arXiv:2406.04520.
+
+\bibitem[Yao et~al.(2023)Yao, Zhao, Yu, Du, Shafran, Narasimhan, and
+  Cao]{yao2023react}
+Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan,
+  and Yuan Cao.
+\newblock {ReAct}: Synergizing reasoning and acting in language models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2210.03629}.
+\newblock ReAct：LLM
+  智能体「思考-行动」交替的标准范式，无符号规划器参与的对照路线.
+  arXiv:2210.03629.
+
+\bibitem[Ahn et~al.(2022)]{ahn2022saycan}
+Michael Ahn et~al.
+\newblock Do as {I} can, not as {I} say: Grounding language in robotic
+  affordances.
+\newblock \emph{arXiv preprint arXiv:2204.01691}, 2022.
+\newblock URL \url{https://arxiv.org/abs/2204.01691}.
+\newblock SayCan：LLM
+  提供候选动作语义评分、价值函数提供可行性接地；无形式化模型的规划.
+  arXiv:2204.01691.
+
+\bibitem[Wei et~al.(2022)Wei, Wang, Schuurmans, Bosma, Ichter, Xia, Chi, Le,
+  and Zhou]{wei2022cot}
+Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia,
+  Ed~H. Chi, Quoc~V. Le, and Denny Zhou.
+\newblock Chain-of-thought prompting elicits reasoning in large language
+  models.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~35, 2022.
+\newblock URL \url{https://arxiv.org/abs/2201.11903}.
+\newblock 思维链提示. arXiv:2201.11903.
+
+\end{thebibliography}

@@ -1,0 +1,506 @@
+% 1102 文献阅读与复现报告 (PPT 版面, 16:9)
+% 编译: 在本目录下 xelatex report-slide.tex (跑两遍)
+% 格式沿用 Report/1013neuro-symbolic-network/report_slides.tex
+% 结构: 文献阅读(论文卡片 1 帧 -> 数据集 1 帧 -> pipeline: LLM usage+半自动判卷 1 帧
+%        -> 完整输入输出例子 1 帧 -> prompt 拆解 1 帧 -> prompt 迭代 1 帧
+%        -> 指标 1 帧 -> 结果 1 帧 -> 意义与局限 1 帧 -> 概念澄清(不可表达 vs 完备性) 1 帧)
+%        -> 复现(设置 1 帧 -> 结果 1 帧
+%        -> 例子分析 1 帧 -> 差距与下一步 1 帧) -> 结语
+% 内容出处: 论文 arXiv:2609.18731v1 已对照原文核实, 数字标注见各帧;
+% 复现数字出自 Code/Pipeline/results/Qwen3.8-27B-FP8_20261102_161706.jsonl
+% 与 evaluate.py 输出 (2026-11-02 运行)。
+\documentclass[UTF8,aspectratio=169]{ctexbeamer}
+\usepackage{amsmath, amssymb, bm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+% 带圈数字 ①--⑳ (U+2460--2473) 默认归拉丁字体 (Latin Modern 无此字形, 会静默丢字),
+% 划归 CJK 字体输出
+\xeCJKDeclareCharClass{CJK}{"2460 -> "2473}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+
+% ---- 颜色与 TikZ 样式 (与 1013 report_slides.tex 一致: 蓝=符号/数据部件, 橙=LLM 部件, 绿=输出) ----
+\definecolor{cSym}{RGB}{219,231,249}    % 符号/数据部件 蓝
+\definecolor{cNeu}{RGB}{252,229,205}    % LLM 部件 橙
+\definecolor{cOut}{RGB}{220,237,200}    % 最终输出 绿
+\definecolor{cGray}{RGB}{238,238,238}
+\tikzset{
+  blk/.style={draw=black!60, rounded corners=2pt, minimum height=0.62cm,
+              font=\scriptsize, align=center, inner sep=2.5pt},
+  sym/.style={blk, fill=cSym},
+  neu/.style={blk, fill=cNeu},
+  outp/.style={blk, fill=cOut},
+  ar/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\tiny\itshape, text=black!70},
+}
+
+\newcommand{\paperid}{arXiv:2609.18731}
+
+\title{文献阅读与复现报告\\[0.3em]Which LLM is Best for Translating\\Natural Language Goals to PDDL}
+\author{汇报人：鲍家仁 · 2023201245}
+\date{2026-11-02}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+    \centering {\small 文献阅读（数据集·pipeline·prompt·指标·结果）+ 本地 Qwen 复现}
+\end{frame}
+
+% ======================================================================
+\section{文献阅读}
+% ======================================================================
+
+\begin{frame}{文献 1：论文卡片与任务定义}
+    \begin{block}{论文信息}
+        \footnotesize
+        \textbf{Which LLM is Best for Translating Natural Language Goals to PDDL}\\
+        Tomáš Balyo, Lukáš Chrpa, G. Michael Youngblood（Filuta AI, Inc., Austin）；
+        \paperid{}v1 [cs.AI], 2026-09-16。实测六款主流 LLM 把\alert{非形式自然语言测试目标}翻译成
+        \alert{格式良好的 PDDL 目标}的正确率、速度与错误倾向。
+    \end{block}
+    \begin{block}{应用背景：视频游戏自动化测试（同组 IJCAI 2025）}
+        \footnotesize
+        一份域模型描述全部游戏机制，开发一次、服务成百条测试；初始状态直接从游戏抽取；
+        唯独\alert{每条测试都要人写 goal}——这是瓶颈。LLM 补的正是这一环：域模型给定，只做目标翻译。
+    \end{block}
+    \begin{block}{任务定义与输出协议}
+        \footnotesize
+        输入＝域模型 $+$ 对象清单 $+$ 自然语言目标；输出二选一：
+        ①可表达 $\to$ \alert{只给} \texttt{(:goal ...)} 子句；②不可表达 $\to$ 以
+        ``\texttt{Goal cannot be expressed}'' 开头的 2--3 句解释。
+        判定``可否表达''本身是任务的一部分——不是纯翻译，还要求模型知道自己\alert{什么时候翻译不了}。
+    \end{block}
+    {\footnotesize\itshape 与开题的关系：这就是 Related Work 4 收口的那篇——「语义正确性 $>$92\% 已基本实现」的证据来源；其测量止步于目标部分。}
+\end{frame}
+
+\begin{frame}{文献 2：数据集是怎样的（规模·来源·例子）}
+    \begin{columns}[T]
+        \begin{column}{0.46\textwidth}
+            \begin{block}{规模与构成}
+                \scriptsize
+                \begin{itemize}
+                    \item \textbf{90 条}自然语言测试目标，平衡设计：45 可表达 $+$ 45 不可表达；
+                    \item \textbf{8 个领域}：IPC 标准域 ×4（Rovers、Barman、Woodworking、Parking，
+                          numeric track 特征）$+$ 游戏域 ×4（即时战略 ×2、FPS ×1、城市建造冒险 ×1）；
+                    \item 游戏域建模：FPS「武器、弹药量、玩家与 bot 血量」；RTS「采集资源、研究科技、造建筑造单位」。
+                \end{itemize}
+            \end{block}
+            \begin{block}{目标怎么来的（真实性设计）}
+                \scriptsize
+                公司员工众包；\alert{一半以上}作者无 PDDL 经验、写目标时\alert{看不到域模型}——
+                保证是真实人类问题描述，不带形式语言的偏见。
+            \end{block}
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            \begin{block}{例子（附录逐字）}
+                \scriptsize
+                \textbf{可表达}：``test that I can shoot directly with a pistol''；
+                ``build a pulse tank and use it to destroy an enemy light quad''。
+                \smallskip
+
+                \textbf{不可表达}：
+                \begin{itemize}
+                    \item ``Eliminate two bots within a 10 seconds time interval''（时间）
+                    \item ``perform 3 headshots in a row''（概率/序列）
+                    \item ``build an army of 5 tanks (deliberately ambiguous term `tank')''（歧义）
+                \end{itemize}
+            \end{block}
+            \begin{alertblock}{⚠️ 正文 90 条 vs 附录 82 条（已核实）}
+                \scriptsize
+                附录 Tables 2--4 实际只列 \alert{82 条}（37 $+$ 45）：
+                只覆盖 6/8 域——城建域与第二个 RTS 域\alert{整域缺席}，缺的正是 8 条可表达目标；
+                论文无公开仓库（GitHub 已核实），附录是唯一数据来源
+                $\to$ 复现只能按附录实际列出的 \alert{82 条}转录。
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+    {\scriptsize 出处：原文 \S Benchmarks（p.4）、附录 Tables 2--4（p.7--9）。}
+\end{frame}
+
+\begin{frame}{文献 3：测试 pipeline（LLM usage $\to$ 半自动判卷）}
+    \begin{center}
+        \resizebox{0.94\textwidth}{!}{%
+            \begin{tikzpicture}[node distance=2mm and 7mm]
+                \node[sym, minimum height=0.7cm] (dom) {domain.pddl\\（数值流特征）};
+                \node[sym, minimum height=0.7cm, below=of dom] (obj) {对象及类型清单\\（goal 为空的实例）};
+                \node[sym, minimum height=0.7cm, below=of obj] (nl) {自然语言目标\\（测试员写）};
+                \node[neu, minimum height=1.7cm, right=4.2cm of obj, minimum width=2.9cm] (llm) {LLM\\（同一模板\\单次调用）};
+                \node[outp, minimum height=0.8cm, right=of llm, yshift=0.75cm] (goal) {\texttt{(:goal ...)}\\（可表达）};
+                \node[outp, minimum height=0.8cm, right=of llm, yshift=-0.75cm] (ref) {``Goal cannot\\be expressed...''\\（不可表达）};
+                \node[sym, minimum height=0.72cm, right=of goal] (j1) {先精确匹配参考 goal\\未命中 $\to$ 专家复核};
+                \node[sym, minimum height=0.72cm, right=of ref] (j2) {全自动判\\（不查解释质量）};
+                \draw[ar] (dom.east) -- ++(0.55,0) |- (llm.west);
+                \draw[ar] (obj.east) -- ++(0.55,0) |- (llm.west);
+                \draw[ar] (nl.east) -- ++(0.55,0) |- (llm.west);
+                \draw[ar] (llm.east) -- ++(0.3,0) |- (goal.west);
+                \draw[ar] (llm.east) -- ++(0.3,0) |- (ref.west);
+                \draw[ar] (goal) -- (j1);
+                \draw[ar] (ref) -- (j2);
+            \end{tikzpicture}}
+    \end{center}
+    \begin{block}{① LLM usage：六个模型 × 同一模板 × 单次调用}
+        \scriptsize
+        三家各两款（旗舰 $+$ 轻量）：OpenAI GPT-4.1/o3、Google Gemini 2.5 Pro/Flash、Anthropic Claude Opus 4/Sonnet 4。
+        标准 API；每个 benchmark 每个模型\alert{只调用一次}，prompt 全部基于 Figure 1 同一模板——
+        无多轮对话、无重试、无投票集成；采样参数（温度等）论文未报告。合计 6 模型 × 90 题 $=$ 540 次评测。
+    \end{block}
+    \begin{block}{② 判卷：半自动——能自动的自动，其余专家在环}
+        \scriptsize
+        \textbf{可表达目标}：先与人工预先建立的\alert{参考 PDDL goal 精确匹配}——命中即自动判对；
+        未命中的交 \alert{PDDL 专家人工复核}，判定语义是否正确（``语法有效但语义错''在这一步被抓出）。
+        \textbf{不可表达目标}：\alert{全自动}——回答表明无法建模即判对；解释的质量与细节\alert{不做}人工检查。
+    \end{block}
+    {\scriptsize 域模型完整写进 prompt——答题只依赖提示内的规则，与 PlanBench 的防检索设计同一思路。出处：原文 \S Experimental Evaluation / LLM Usage / Results（p.4--5）。}
+\end{frame}
+
+\begin{frame}{文献 4：一条完整的输入 $\to$ 输出（复现实测，逐字）}
+    \begin{block}{输入：Figure 1 模板三个占位符的实参（rovers 域，id 27）}
+        \scriptsize
+        \texttt{\{domain\}} $\gets$ rovers \texttt{domain.pddl} 全文（IPC numeric 版，此处从略）；
+
+        \texttt{\{objects\}} $\gets$ 实例对象清单（instance-1 实录）：
+        \texttt{rover0--4 - Rover; waypoint0--14 - Waypoint; camera0--4 - Camera; objective0--4 - Objective; colour high\_res low\_res - Mode}；
+
+        \texttt{\{human\_goal\}} $\gets$ ``Successfully transmit the soil data collected at waypoint2,
+        the rock data collected at waypoint3, and a high resolution image of objective1.''
+    \end{block}
+    \begin{block}{输出（复现实录，二选一）}
+        \scriptsize
+        \textbf{A 可表达 $\to$ 仅一个 (:goal) 子句}，无解释无注释，可直接拼回 problem.pddl 交规划器：
+        \texttt{(:goal (and (communicated\_soil\_data waypoint2) (communicated\_rock\_data waypoint3)
+        (communicated\_image\_data objective1 high\_res)))}
+
+        \smallskip
+        \textbf{B 不可表达 $\to$ 固定前缀 $+$ 2--3 句解释}（FPS 域，id 5）：
+        ``Eliminate two bots within a 10 seconds time interval'' $\to$
+        ``\texttt{Goal cannot be expressed.} \ldots does not include a time model or temporal constraints, \ldots''——
+        前缀可机读，下游自动识别该测试不可自动判卷。
+    \end{block}
+    \begin{block}{为什么输出是二选一}
+        \scriptsize
+        ``可否表达''取决于\alert{域模型与形式化}，不只取决于 NL 本身：四类装不下的原因——(a) 经典规划$+$数值流装不下（时间/概率）；
+        (b) 域缺匹配谓词/函数；(c) 对象不够用；(d) 太模糊。硬写 goal $=$ FP——求解器在错误模型上求解，\alert{比拒绝危险得多}；
+        数据集故意 45/45 平衡，测的正是这种判别力。
+    \end{block}
+    \vspace{-0.55em}
+\end{frame}
+
+\begin{frame}{文献 5：Prompt 模板逐段拆解（Figure 1，全文逐字）}
+    \begin{block}{① 任务定位}
+        \scriptsize
+        「把游戏测试指令式的自然语言目标翻译成 PDDL 规划目标」「这是带数值流的经典 STRIPS 规划」——
+        开门见山限定形式化框架。
+    \end{block}
+    \begin{block}{② 输入声明 $\to$ ③ 不可表达的四种原因清单}
+        \scriptsize
+        输入＝域 PDDL $+$ 全部对象及类型清单 $+$ NL 目标。随后\alert{预先列出四类失败原因}：
+        (a) 经典规划$+$数值流的形式化装不下；(b) 域里没有匹配的谓词/函数定义；
+        (c) 现有对象不够用；(d) 太模糊。（\alert{拒绝行为}的引导语）
+    \end{block}
+    \begin{block}{④ 输出协议（两种格式硬约束）}
+        \scriptsize
+        拒绝：以 ``\texttt{Goal cannot be expressed}'' 开头，只写 2--3 句解释；
+        成功：``answer with the goal specification \ldots{} \alert{and nothing else}''（无解释/注释/标题）；
+        并要求``simple and succinct：\alert{避免量词}、用尽量少的表达式和谓词''。
+    \end{block}
+    \begin{block}{⑤ 一条示例输出 $\to$ ⑥ 三个占位符}
+        \scriptsize
+        示例：\texttt{(:goal (and (made p1 pulse\_tank\_type) (<= 1000 (resources p1))))}；
+        \texttt{\{domain\}} $\to$ domain.pddl 全文，\texttt{\{objects\}} $\to$ 对象及类型清单，\texttt{\{human\_goal\}} $\to$ NL 目标。
+        {\itshape（已逐字转录至 \texttt{Data/prompt\_template.txt}，复现直接复用）}
+    \end{block}
+\end{frame}
+
+\begin{frame}{文献 6：Prompt 不是一次写对的——三次失败驱动的迭代}
+    \begin{center}
+        \small
+        \begin{tabular}{@{}p{3.2cm}p{4.6cm}p{4.6cm}@{}}
+            \toprule
+            版本                & 实测失败模式                          & 修改                                 \\
+            \midrule
+            v1：塞入完整 problem.pddl & 大实例（初始谓词多）上正确率\alert{显著下降} & 只保留对象$+$类型清单，压短 prompt      \\
+            v2：无拒绝引导            & \alert{误报（FP）多发}：不可表达也硬写 goal   & 内嵌「为什么不可表达」的原因与示例，引导拒绝 \\
+            v3：无简洁要求            & 输出冗长复杂、且复杂公式\alert{更常错}       & 明确指令：简单简洁、避免量词、少用谓词     \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    {\footnotesize
+    \begin{itemize}
+        \item v1 归因：长上下文中部信息难被利用——``lost in the middle''（Liu et al.\ 2023b）、context rot（Hong et al.\ 2024）。
+        \item 三条修改各对准一个\alert{实测}失败模式：上下文过长 $\to$ 误报 $\to$ 过度复杂——失败驱动设计，而非一次性 prompt 工程。
+    \end{itemize}}
+    \vspace{-0.3em}
+    \begin{block}{对我们的直接价值}
+        \scriptsize
+        输入压短、拒绝显式化、输出格式硬约束——三件事都已被该文实证有效，直接作为 NSP-Agent 翻译器的 prompt 基线。
+    \end{block}
+    {\scriptsize 出处：原文 \S Prompt Template Design（p.2--4）。}
+\end{frame}
+
+\begin{frame}{文献 7：测试指标（Table 1 的五列各测什么）}
+    \begin{block}{原文定义}
+        \footnotesize
+        \begin{itemize}
+            \item \textbf{correct}：正确率——可表达目标经精确匹配$/$专家复核、不可表达目标经自动判拒绝后的整体正确比例；
+            \item \textbf{time}：平均响应时间（秒）；
+            \item \textbf{FP}（误报）：目标\alert{根本不可表达}，模型却给了 PDDL goal——对下游管线最危险：求解器会在\alert{错误的模型}上求解；
+            \item \textbf{FN}（漏报）：目标\alert{实际可表达}，模型却没给 PDDL 表达式；
+            \item \textbf{IS}（语法无效）：响应含无效语法，解析不出合法 goal。
+        \end{itemize}
+    \end{block}
+    \begin{block}{正确率不是简单换算}
+        \footnotesize
+        correct $\neq 1-(\text{FP}+\text{FN}+\text{IS})/N$：专家复核中\alert{语法有效但语义错}的答案同样判错。
+        例：Gemini 2.5 Pro 三类可分类错误合计仅 3，正确率却是 0.94 $<$ 0.967——差值即语义错但三类都不属的条数。
+        FP/FN/IS 是\alert{可分类的错误子集}，不覆盖全部错误。
+    \end{block}
+    {\footnotesize 出处：原文 \S Results 错误定义段（p.4）与 Table 1（p.4）。}
+\end{frame}
+
+\begin{frame}{文献 8：测试结果（Table 1，90 题）}
+    \begin{center}
+        \small
+        \begin{tabular}{@{}lccccc@{}}
+            \toprule
+            模型               & 正确率        & 平均响应(s) & FP & FN & IS \\
+            \midrule
+            OpenAI GPT-4.1     & 0.92         & \textbf{1.61} & 4 & 2 & 0 \\
+            OpenAI o3          & 0.93         & 11.49 & 3 & 2 & 0 \\
+            Gemini 2.5 Pro     & 0.94         & 15.83 & 3 & 0 & 0 \\
+            \alert{Gemini 2.5 Flash} & \alert{\textbf{0.96}} & 5.49 & \alert{\textbf{2}} & 1 & 0 \\
+            Claude Opus 4      & 0.94         & 8.29 & 3 & 1 & \alert{1} \\
+            Claude Sonnet 4    & 0.93         & 4.10 & 3 & 3 & 0 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \vspace{0.2em}
+    {\footnotesize
+    \begin{itemize}
+        \item \textbf{全部 $>$92\%}：目标级翻译的语义正确性接近收口；540 次评测仅 \alert{1 次}语法无效（Opus 4）——语法早已不是瓶颈。
+        \item Gemini 2.5 Flash 正确率最高\alert{且}误报最少\alert{且}比 Pro 快约 3 倍——轻量款反超旗舰；GPT-4.1 最快但正确率垫底——速度与正确率需权衡。
+        \item 作者归因剩余失败：\alert{语言歧义} $+$ \alert{域表达限制}；并提醒输出有 intra/inter 模型差异——\alert{温度 0 也不确定}（batch 数值效应），单次评测结论要留方差余量。
+    \end{itemize}
+    \vspace{-0.2em}
+
+    出处：原文 Table 1（p.4）、图 2 运行时间分布（p.5）、\S Results 变异段（p.5）。}
+\end{frame}
+
+\begin{frame}{文献 9：结论与本课题的位置}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{这篇论文证实的}
+                \scriptsize
+                \begin{itemize}
+                    \item 目标级翻译：六模型 $>$92\%，最高 96\%——\alert{语义正确性已基本实现}；
+                    \item 语法可由 prompt$+$约束解决（540 次仅 1 次 IS）；``知道自己翻译不了''可训出（FP 压到 2/45）。
+                \end{itemize}
+            \end{block}
+            \begin{block}{这篇论文没做的}
+                \scriptsize
+                \begin{itemize}
+                    \item 只测 \texttt{:goal} 子句——对象集与初始状态不在任务里（游戏场景从引擎抽取）；
+                    \item 判分靠\alert{专家人工}复核——参考 goal 未公开，\alert{没有自动语义评测工具}；
+                    \item 规模小（90 条）、场景窄（游戏测试）、数据不公开。
+                \end{itemize}
+                \vspace{-0.3em}
+            \end{block}
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \begin{block}{对本课题（语义完备性）的含义}
+                \scriptsize
+                \begin{itemize}
+                    \item 开题判断被证实：正确性近收尾——\alert{完备性成为下一个缺口}；
+                    \item 该文恰是反例注脚：连目标级判分都要专家在环，\alert{完整问题文件层面既无实现方案也无测量工具}；
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+    \vspace{-0.2em}
+    \begin{block}{一句话}
+        \scriptsize
+        它把「语义正确性」这半边钉死（$>$92\%）；另半边——\alert{语义完备性的实现与测量}——正是 NSP-Agent 要认领的。
+    \end{block}\end{frame}
+
+\begin{frame}{概念澄清：``不可表达''与``语义完备''是两个正交的问题轴}
+    % 回应质疑: 数据集 45/45 一半不可表达, 是否说明"不可表达"= 完备性问题? 答案: 否, 正交。
+    \begin{center}
+        \scriptsize
+        \begin{tabular}{@{}p{2.6cm}p{3.7cm}p{2.9cm}p{3.4cm}@{}}
+            \toprule
+            问题轴             & 问的是什么                                    & 本论文怎么测                       & 状态 \\
+            \midrule
+            语法正确           & 输出能否解析                                   & IS：540 次仅 1 次                  & \alert{已解决}（约束解码可兜底） \\
+            语义正确（忠实）    & 翻译出的 goal 与 NL 是否同义                    & $>$92\%，专家复核                  & goal 级基本解决 \\
+            可表达性判定（路由） & 该走翻译还是该拒绝                              & 45/45 平衡测判别：FP 2--4、FN 0--3 & goal 级不错；\alert{拒绝质量未测} \\
+            语义完备（无遗漏）  & \texttt{:objects}/\texttt{:init}/\texttt{:goal} 是否全覆盖 NL & \alert{不测}（对象/初始状态由引擎给） & \alert{无测量工具} $\to$ NSP-Agent C1 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \begin{itemize}
+        \item \textbf{50/50 是考点设计，不是``问题还剩一半''}：平衡分布把\alert{判别力}设为考点；成绩单（FP/FN 个位数）说明 goal 级路由目前不错。
+        \item \textbf{``不可表达''真正没解决的部分在下游}：论文只要 2--3 句解释且\alert{不查质量}（原文明言）；真实系统还需诊断原因$/$扩域$/$交互澄清（论文自列 future work）——扩域属域建模，恰是 LLM 尚不能替代专家之处（Vallati et al.\ 2025）。
+        \item \textbf{但二者会``接力''而非同一}：FP 的下游后果形似完备性失败（霰弹枪例：语义被静默丢弃）——问题轴仍是路由；完备性只管``可表达且要翻''时翻得全不全。\alert{先路由，后完备}。
+    \end{itemize}
+\end{frame}
+
+% ======================================================================
+\section{复现结果}
+% ======================================================================
+
+\begin{frame}{复现 1：设置——本地 Qwen $+$ 转录数据集 $+$ 代理域}
+    \begin{center}
+        \resizebox{0.9\textwidth}{!}{%
+            \begin{tikzpicture}[node distance=4mm and 7mm]
+                \node[sym, minimum height=0.8cm] (data) {Data/\\82 条目标逐字转录\\$+$ Figure 1 模板逐字复用};
+                \node[sym, minimum height=0.8cm, below=of data] (dom) {域映射\\IPC stock ×4（16 条）\\代理域 FPS/RTS（66 条）};
+                \node[neu, minimum height=1.7cm, right=of dom, xshift=0.6cm, minimum width=3.3cm] (pipe) {run\_pipeline.py\\纯标准库 · 并发 4\\内部 CA pin · dry-run};
+                \node[neu, minimum height=1.1cm, right=of pipe, minimum width=2.6cm] (llm) {Qwen3.8-27B-FP8\\网关 llm.ruciah.com\\temp 0 · thinking off};
+                \node[sym, minimum height=0.9cm, right=of llm, xshift=0.3cm] (ev) {evaluate.py\\自动判分\\FP/FN/IS/待复核};
+                \draw[ar] (data.east) -- ++(0.4,0) |- (pipe.west);
+                \draw[ar] (dom) -- (pipe);
+                \draw[ar] (pipe) -- (llm);
+                \draw[ar] (llm) -- (ev);
+            \end{tikzpicture}}
+    \end{center}
+    \begin{itemize}
+        \item \textbf{模型}：Qwen3.8-27B-FP8（IAH 网关，OpenAI 兼容 API），temperature $=0$，max\_tokens 4096，
+              思考模式关闭（\texttt{enable\_thinking:false}）；TLS \alert{pin 内部 CA 证书}而非关闭校验。
+        \item \textbf{数据}：论文附录 82 条目标逐条转录（\texttt{Data/benchmark\_goals.json}）；
+              prompt 即 Figure 1 原文，占位符填 IPC stock 实例的 \texttt{:objects} 段（自动抽取）。
+        \item \textbf{域映射（诚实标注）}：barman/rovers/parking/woodworking 用 stock IPC 域$+$instance-1（16 条）；
+              FPS/RTS 论文未公开 $\to$ 按 Table 2/4 题注一句话\alert{自建代理域}（66 条，逐条记录 \texttt{domain\_source}）；城建域无目标可跑。
+        \item \textbf{判分}：\texttt{evaluate.py} 实现论文可自动化的部分——拒绝检测 $+$ 括号配平/(:goal) 语法检查；语义层无参考 goal，标``待人工复核''。
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{复现 2：运行结果（82 题，2026-11-02）}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \begin{center}
+                \small
+                \begin{tabular}{@{}llc@{}}
+                    \toprule
+                    类别                & 判定                & 条数 \\
+                    \midrule
+                    不可表达（45）       & 正确拒绝             & \textbf{44} \\
+                    不可表达（45）       & \alert{FP（硬写 goal）} & \alert{1} \\
+                    可表达（37）         & \alert{FN（拒绝）}   & \alert{14} \\
+                    可表达（37）         & IS（语法无效）        & 0 \\
+                    可表达（37）         & 语法有效，待语义复核    & 23 \\
+                    \bottomrule
+                \end{tabular}
+            \end{center}
+            \vspace{0.2em}
+            {\scriptsize 逐域：barman FN 5；woodworking FN 3；FPS 拒 11$+$FN 3$+$FP 1$+$复核 6；
+            RTS 拒 33$+$FN 3$+$复核 9；rovers/parking 全复核。}
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \begin{block}{运行层}
+                \footnotesize
+                API 成功率 \textbf{82/82}；延迟 avg 1.2 s（0.37--3.39）；并发 4 总耗时 \textbf{24.7 s}；
+                prompt avg $\approx$1.4k tokens（1.1k--3.4k）；completion avg 58 tokens。
+            \end{block}
+            \begin{block}{正确率界（自动可判部分）}
+                \footnotesize
+                不可表达拒绝率 \textbf{44/45 $=$ 97.8\%}（论文旗舰 93--96\%）；
+                全集下界 44/82 $\approx$ \textbf{0.54}，上界 67/82 $\approx$ \textbf{0.82}（复核全对时）。
+                语义层须等人工复核$+$VAL 校验后报实数。
+            \end{block}
+        \end{column}
+    \end{columns}
+    \begin{block}{先读出的三件事}
+        \footnotesize
+        ① 语法零出错（IS $=0$）——与论文``语法不是瓶颈''一致；② 拒绝率高（97.8\%）——prompt 拒绝协议有效；
+        ③ 14 条 FN 全部可归因（见下页），并非模型``不会翻译''。
+    \end{block}
+    {\scriptsize 数据：\texttt{Qwen3.8-27B-FP8\_20261102\_161706.jsonl}；判分：\texttt{evaluate.py}。}
+\end{frame}
+
+\begin{frame}{复现 3：例子分析——1 FP $+$ 14 FN 全部可归因}
+    \vspace{-0.2em}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{唯一的 FP：不可表达却硬写}
+                \scriptsize
+                ``\textit{Eliminate a bot with a shotgun}''（域不记录击杀用什么武器）$\to$
+                模型输出 \texttt{(:goal (and (in-inventory p1 shotgun) (not (alive b1))))}——
+                ``用霰弹枪杀''这层语义被\alert{静默丢弃}，求解器将在错误模型上求解。27B 同样会犯论文定义的 FP。
+            \end{alertblock}
+            \begin{block}{FN-A（8 条）：实例对象集不匹配}
+                \scriptsize
+                barman 5 $+$ woodworking 3：stock instance-1 只有 cocktail1--3/shot1--4、5 色 2 种木，
+                论文目标却引用 cocktail4/5、mauve/blue。模型答``cocktail 4 不在对象清单''——
+                \alert{对给定实例语义上正确}；论文真实实例更大且未公开，这类 FN 是\alert{数据缺口}而非模型缺陷。
+            \end{block}
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \begin{block}{FN-B（6 条）：代理域表达限制（与论文失败归因同型）}
+                \scriptsize
+                \begin{itemize}
+                    \item ``collect \textbf{each type} of weapon''——需全称量词，prompt 明令避免；
+                    \item ``Fire the gun at least once, \textbf{then} reload it''——域无弹匣状态谓词；
+                    \item ``destroy \ldots{} \textbf{using a Pulse Tank}''——攻击者武器不进状态；
+                    \item ``Reach \textbf{highest possible} research level''（论文判可表达！）——代理域无``最高等级''谓词。
+                \end{itemize}
+            \end{block}
+            \begin{block}{好例：语义与格式双对}
+                \scriptsize
+                ``Transmit the soil data at waypoint2, the rock data at waypoint3, and a high
+                resolution image of objective1'' $\to$
+                \texttt{(:goal (and (communicated\_soil\_data waypoint2) (communicated\_rock\_data waypoint3)
+                (communicated\_image\_data objective1 high\_res)))}——与手工重建参考逐字一致。
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{复现 4：与论文结果的差距与下一步}
+    \begin{block}{不可直接对比的三点（复现的边界，如实声明）}
+        \footnotesize
+        ① \textbf{域不同}：66/82 用自建代理域，域模型差异直接改变``可否表达''的判定；
+        ② \textbf{参考 goal 未公开}：语义正确率只能给界（0.54--0.82），给不出论文口径的单一数字；
+        ③ \textbf{模型不同}：27B 本地小模型 vs 六款旗舰 API——比较对象是行为模式，不是排名。
+    \end{block}
+    \begin{block}{已可对齐的结论}
+        \footnotesize
+        语法几乎不出错（IS $=0$，论文 1/540）；FP 稀少（1/45，论文 2--4/90）；失败集中在
+        ``域表达限制 $+$ 实例不匹配''——与论文对剩余失败的归因（歧义 $+$ 域限制）同型。
+        论文的\alert{prompt 设计三原则}（输入压短、拒绝显式、输出硬约束）在 27B 上同样生效。
+    \end{block}
+    \begin{block}{下一步（对应 Timeline M1$\to$M2)}
+        \footnotesize
+        ① 23 条待复核逐条人工判分：按 README Route A 重建参考 goal $+$ VAL 语法/可达性校验 $\to$ 报出真实正确率；
+        ② 放大 stock 实例对象集以匹配论文目标 $\to$ 消掉 FN-A 的 8 条数据缺口；
+        ③ 接 Planetarium（132k，图同构评测）做规模补充——为 M2 的完备性基线铺数据。
+    \end{block}
+\end{frame}
+
+% ======================================================================
+\section{结语}
+% ======================================================================
+
+\begin{frame}{结语}
+    \begin{block}{文献一句话}
+        目标级 NL$\to$PDDL 翻译的语义正确性已被钉死在 $>$92\%；其 prompt 模板（输入压短、拒绝协议、
+        输出硬约束）是失败驱动迭代的范本，可直接作为 NSP-Agent 翻译器的基线。
+    \end{block}
+    \begin{block}{复现一句话}
+        Qwen3.8-27B 在转录数据集上复现了论文的关键行为模式：语法零出错、拒绝率 97.8\%、
+        FP 稀少；14 条 FN 全部可归因于数据缺口与代理域限制，不推翻论文结论。
+    \end{block}
+    \begin{itemize}
+        \item 收口：正确性这半边（论文 $+$ 复现）已看清；\alert{语义完备性的实现与测量}仍是无人区——下一步把 23 条人工复核做完，把判分自动化（VAL 在环），即进入 M2。
+    \end{itemize}
+
+    \vfill
+    \centering {\large 请老师批评指正！}
+\end{frame}
+
+\end{document}

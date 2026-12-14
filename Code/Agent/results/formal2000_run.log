@@ -1,0 +1,48 @@
+loaded 15943 rows from 1 file(s) (split=test)
+after domain filter: 15943 rows
+note: 2000 not divisible by 38 buckets; allocating 52/bucket = 1976 items
+warning: bucket ('blocksworld', False, False, '0-20') has only 16 rows (< 52)
+warning: bucket ('blocksworld', True, True, '0-20') has only 17 rows (< 52)
+warning: bucket ('gripper', False, False, '60-80') has only 40 rows (< 52)
+warning: bucket ('gripper', False, False, '80-inf') has only 3 rows (< 52)
+warning: bucket ('gripper', True, True, '80-inf') has only 28 rows (< 52)
+stratified sample: 1820 items over 38 buckets (52/bucket)
+plan: 1820 to run (0 skipped as done) | workers=8 repair=False solve(L3)=True
+output: /home/iah_public/baojiaren/Github/NSP-Agent/Code/Agent/results/planetarium_Qwen3.8-27B-FP8_20261124_135810.jsonl
+  [    1/1820] floor-tile   floor-tile/initE_goalA/0-20 L0=True L2=False L3=True calls=1 9.7s
+  [    2/1820] floor-tile   floor-tile/initA_goalE/0-20 L0=True L2=True L3=True calls=1 11.7s
+  [    3/1820] blocksworld  blocksworld/initE_goalE/60-80 L0=True L2=True L3=True calls=1 27.4s
+  [    4/1820] blocksworld  blocksworld/initA_goalA/60-80 L0=True L2=False L3=True calls=1 31.5s
+  [    5/1820] blocksworld  blocksworld/initE_goalE/40-60 L0=True L2=True L3=True calls=1 18.4s
+  [    6/1820] floor-tile   floor-tile/initE_goalE/40-60 L0=True L2=False L3=False calls=1 26.8s
+  [    7/1820] floor-tile   floor-tile/initA_goalA/40-60 L0=True L2=False L3=True calls=1 38.2s
+loaded 15943 rows from 1 file(s) (split=test)
+after domain filter: 15943 rows
+note: 2000 not divisible by 38 buckets; allocating 52/bucket = 1976 items
+warning: bucket ('blocksworld', False, False, '0-20') has only 16 rows (< 52)
+warning: bucket ('blocksworld', True, True, '0-20') has only 17 rows (< 52)
+warning: bucket ('gripper', False, False, '60-80') has only 40 rows (< 52)
+warning: bucket ('gripper', False, False, '80-inf') has only 3 rows (< 52)
+warning: bucket ('gripper', True, True, '80-inf') has only 28 rows (< 52)
+stratified sample: 1820 items over 38 buckets (52/bucket)
+resume: 7 items already done in results/planetarium_Qwen3.8-27B-FP8_20261124_135810.jsonl
+plan: 1813 to run (7 skipped as done) | workers=16 repair=False solve(L3)=True
+output: results/planetarium_Qwen3.8-27B-FP8_20261124_135810.jsonl
+  [    1/1813] floor-tile   floor-tile/initE_goalE/0-20 L0=True L2=True L3=True calls=1 10.7s
+  [    2/1813] floor-tile   floor-tile/initA_goalE/0-20 L0=True L2=True L3=True calls=1 12.6s
+  [    3/1813] floor-tile   floor-tile/initA_goalE/20-40 L0=True L2=False L3=True calls=1 30.2s
+  [    4/1813] gripper      gripper/initA_goalA/40-60 L0=True L2=False L3=True calls=1 28.9s
+  [    5/1813] floor-tile   floor-tile/initE_goalA/0-20 L0=True L2=False L3=True calls=1 11.0s
+  [    6/1813] floor-tile   floor-tile/initE_goalA/60-80 L0=False L2=False L3=False calls=1 44.8s
+  [    7/1813] floor-tile   floor-tile/initA_goalA/0-20 L0=True L2=True L3=True calls=1 9.2s
+  [    8/1813] floor-tile   floor-tile/initE_goalE/0-20 L0=True L2=False L3=True calls=1 10.8s
+  [    9/1813] blocksworld  blocksworld/initE_goalE/20-40 L0=True L2=True L3=True calls=1 14.5s
+  [   10/1813] floor-tile   floor-tile/initE_goalA/20-40 L0=True L2=False L3=True calls=1 20.4s
+  [   11/1813] blocksworld  blocksworld/initA_goalA/40-60 L0=True L2=False L3=False calls=1 30.4s
+  [   12/1813] floor-tile   floor-tile/initE_goalE/0-20 L0=True L2=False L3=True calls=1 10.8s
+  [   13/1813] gripper      gripper/initA_goalA/20-40 L0=True L2=False L3=True calls=1 18.2s
+  [   14/1813] blocksworld  blocksworld/initE_goalE/40-60 L0=True L2=True L3=True calls=1 21.8s
+  [   15/1813] floor-tile   floor-tile/initE_goalA/40-60 L0=True L2=False L3=True calls=1 124.0s
+  [   16/1813] gripper      gripper/initE_goalE/0-20 L0=True L2=False L3=True calls=1 8.4s
+  [   17/1813] gripper      gripper/initA_goalA/40-60 L0=True L2=False L3=True calls=1 21.1s
+  [   18/1813] gripper      gripper/initE_goalE/60-80 L0=True L2=False L3=False calls=1 27.9s
